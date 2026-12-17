@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>lab</title></head><body>
+<pre id="o">dang tai</pre>
+<script>
+(async()=>{
+const o=document.getElementById('o');
+const hosts=['https://api.binance.com','https://data-api.binance.vision'];
+let all=[],st=Date.UTC(2017,7,17),now=Date.now();
+async function get(u){for(const h of hosts){try{const r=await fetch(h+u);if(r.ok)return await r.json();}catch(e){}}throw new Error('fail '+u)}
+try{
+while(true){const k=await get('/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=1000&startTime='+st);
+ if(!k.length)break; for(const x of k){if(x[6]<now)all.push(x)} st=k[k.length-1][0]+1; if(k.length<1000)break;}
+}catch(e){o.textContent='loi '+e.message;return}
+const f=v=>{let s=Math.round(+v*10).toString(36);return ('0000'+s).slice(-4)};
+const H=14400000;let lines=[],cur='',cnt=0,prev=null;
+for(const x of all){ if(prev===null||x[0]!==prev+H||cnt>=150){ if(cur)lines.push(cur); cur='T'+(x[0]/H).toString(36)+'|'; cnt=0;}
+ cur+=f(x[1])+f(x[2])+f(x[3])+f(x[4]); cnt++; prev=x[0]; }
+lines.push(cur);
+o.textContent='N'+all.length+' L'+lines.length+'\n'+lines.join('\n')+'\nEND';
+})();
+</script></body></html>
