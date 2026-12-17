@@ -602,18 +602,20 @@ async function load() {
     else { conn('Không lấy được dữ liệu Binance ở đây', 'bad'); $('overlay').style.display = 'grid'; }
   }
 }
-function stopWs() { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } clearTimeout(wsTimer); }
-let pend = null, thr = null;
+function stopWs() { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } clearTimeout(wsTimer); clearInterval(pollId); }
+let pend = null, thr = null, wsFail = 0, pollId = null;
 function startWs() {
   stopWs();
   const url = (mkt() === 'fut' ? 'wss://fstream.binance.com/ws/' : 'wss://stream.binance.com:9443/ws/') + sym().toLowerCase() + '@kline_4h';
-  try { ws = new WebSocket(url); } catch (e) { conn('Cập nhật mỗi phút (không mở được WebSocket)', 'ok'); poll(); return; }
-  ws.onopen = () => conn('Thời gian thực (WebSocket)', 'ok');
+  try { ws = new WebSocket(url); } catch (e) { conn('Cập nhật mỗi 30 giây (không mở được WebSocket)', 'ok'); poll(); return; }
+  let opened = false;
+  ws.onopen = () => { opened = true; wsFail = 0; conn('Thời gian thực (WebSocket)', 'ok'); };
   ws.onmessage = m => { try { const k = JSON.parse(m.data).k; if (!k) return; pend = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v }; if (!thr) thr = setTimeout(flush, 1500); } catch (e) {} };
-  ws.onclose = () => { conn('Mất kết nối, đang nối lại…', 'bad'); wsTimer = setTimeout(startWs, 5000); };
+  ws.onclose = () => { if (!opened && ++wsFail >= 2) { ws = null; conn('Cập nhật mỗi 30 giây (mạng chặn WebSocket)', 'ok'); poll(); return; }
+    conn('Mất kết nối, đang nối lại…', 'bad'); wsTimer = setTimeout(startWs, 5000); };
 }
 function flush() { thr = null; if (!pend || demo) return; const b = pend; pend = null; const last = h4[h4.length - 1]; const newBar = !last || b.t > last.t; h4 = merge(h4, [b]); if (newBar) { cacheSave(); recompute(); } else recompute(true); }
-function poll() { setInterval(async () => { if (!live || demo || document.hidden) return; try { h4 = merge(h4, await fetchKlines(h4[h4.length - 1].t)); cacheSave(); recompute(true); } catch (e) {} }, 60000); }
+function poll() { clearInterval(pollId); pollId = setInterval(async () => { if (!live || demo || document.hidden) return; try { h4 = merge(h4, await fetchKlines(h4[h4.length - 1].t)); cacheSave(); recompute(true); } catch (e) {} }, 30000); }
 function showDemo(v) { for (const e of document.querySelectorAll('.demo')) e.style.display = v ? 'block' : 'none'; }
 function synth() {
   let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
