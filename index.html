@@ -115,6 +115,8 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
  <label class="pill"><input type="checkbox" id="showForm" checked>Form</label>
  <label class="pill"><input type="checkbox" id="showTing" checked>Ting</label>
  <label class="pill"><input type="checkbox" id="showVol" checked>Vol</label>
+ <label class="pill" title="VWAP tuần: tính lại từ 7 giờ sáng thứ Hai (giờ Việt Nam), giá (cao + thấp) / 2 nhân khối lượng"><input type="checkbox" id="showVw" checked>VWAP tuần</label>
+ <label class="pill"><input type="checkbox" id="showVwB">±2σ</label>
  <span class="sp"></span>
  <button id="bVon">Vốn</button><button id="bNote">Chú thích</button><button id="bTf">Bảng khung</button>
  <button id="bBt">Backtest</button><button id="bSet">Cài đặt</button>
@@ -145,6 +147,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
     <div class="row" style="justify-content:flex-end"><button id="bNow">Lấy giá hiện tại</button></div>
     <p class="note" style="margin:10px 0 0">SL gợi ý theo đáy / đỉnh cụm nến gần nhất (biểu đồ trái):</p>
     <div class="two"><button id="slBuy"><span class="u">▲ Lệnh mua</span><span id="slBuyTxt">–</span></button><button id="slSell"><span class="d">▼ Lệnh bán</span><span id="slSellTxt">–</span></button></div>
+    <button id="slVw" style="width:100%">SL = VWAP tuần của biểu đồ trái <span id="slVwTxt">–</span></button>
     <button id="bPick" style="width:100%">Chọn SL trên biểu đồ</button>
     <p class="note" id="pickNote">Bấm nút rồi chạm vào biểu đồ trái ở mức muốn đặt SL. Gần đỉnh / đáy cụm nến thì giá tự hút vào.</p>
     <div class="big" id="sizeOut">Nhập đủ vốn, giá vào và SL.</div>
@@ -203,10 +206,17 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
 <div class="modal" id="mBt" role="dialog" aria-label="Backtest"><div class="mbox wide">
  <div class="mh">Backtest form vào lệnh<span class="note" id="btInfo"></span><button data-close="mBt" aria-label="Đóng">✕</button></div>
  <div class="mb">
-  <p class="note">H4 vào lệnh khi có form trên H4 và N1 (H12 + D) cùng chiều; H12 khi có form trên H12 và N2 (2D + 3D) cùng chiều. Mỗi điểm giữ một lệnh một lúc, nên cùng lúc có thể mở nhiều lệnh (bật "Mỗi khung chỉ giữ 1 lệnh" để tránh). Vào ở giá mở nến sau tín hiệu. Bấm một dòng để xem đường vốn; bấm "Xem trên biểu đồ" để thấy lệnh trên biểu đồ trái.</p>
+  <p class="note">H4 vào lệnh khi có form trên H4 và N1 (H12 + D) cùng chiều; H12 khi có form trên H12 và N2 (2D + 3D) cùng chiều; H1 khi có form trên H1 và nhóm lớn chọn ở dưới cùng chiều. Mỗi điểm giữ một lệnh một lúc, nên cùng lúc có thể mở nhiều lệnh (bật "Mỗi khung chỉ giữ 1 lệnh" để tránh). Vào ở giá mở nến sau tín hiệu. Bấm một dòng để xem đường vốn; bấm "Xem trên biểu đồ" để thấy lệnh trên biểu đồ trái.</p>
   <h3>Thông số</h3>
   <div class="set">
-   <label for="preset">Phương án mẫu</label><select id="preset"><option value="">Chọn để điền sẵn…</option><option value="def">Mặc định ban đầu</option><option value="A">A · Chỉ điểm 3, SL cụm 15 nến</option><option value="B">B · Điểm 2 và 3, SL cụm 15 nến</option><option value="C">C · Cả 3 điểm, SL cụm 20 nến</option><option value="D">D · Chỉ điểm 3, SL cụm 20 nến, TP 3R</option></select>
+   <label for="preset">Phương án mẫu</label><select id="preset"><option value="">Chọn để điền sẵn…</option><option value="def">Mặc định ban đầu</option><option value="A">A · Chỉ điểm 3, SL cụm 15 nến</option><option value="B">B · Điểm 2 và 3, SL cụm 15 nến</option><option value="C">C · Cả 3 điểm, SL cụm 20 nến</option><option value="D">D · Chỉ điểm 3, SL cụm 20 nến, TP 3R</option><option value="E">E · Như A, lệnh H4 chỉ vào khi giá đúng phía VWAP tuần</option><option value="F">F · Như D, lệnh H4 chỉ vào khi giá đúng phía VWAP tuần</option></select>
+   <label for="tfSet">Khung vào lệnh</label><select id="tfSet"><option value="H4,H12">H4 và H12</option><option value="H4">Chỉ H4</option><option value="H12">Chỉ H12</option><option value="H1">Chỉ H1</option><option value="H1,H4">H1 và H4</option><option value="H1,H4,H12">H1, H4 và H12</option></select>
+   <label for="h1Group">Nhóm lớn cho H1</label><select id="h1Group"><option value="H4">H4 (tôi tự chọn)</option><option value="N1">N1 (H12 + D)</option><option value="H4N1">H4 và N1</option></select>
+   <label for="slModeLow">SL cho lệnh H1 và H4</label><select id="slModeLow"><option value="cluster">Theo cụm nến</option><option value="vwap">Theo VWAP tuần</option></select>
+   <label for="vwLine">Mức VWAP đặt SL</label><select id="vwLine"><option value="mid">Đường VWAP tuần</option><option value="band">Dải −2σ (mua) / +2σ (bán)</option><option value="filter">Chỉ lọc phía VWAP, SL vẫn theo cụm</option></select>
+   <label for="vwWrong">Giá ở sai phía VWAP tuần</label><select id="vwWrong"><option value="skip">Bỏ lệnh</option><option value="cluster">Vẫn vào, SL theo cụm</option></select>
+   <label for="vwBuf">Đệm SL VWAP (%)</label><input id="vwBuf" type="number" step="0.1" min="0" value="0.1">
+   <label for="vwTrail">Dời SL theo VWAP tuần (chỉ về phía có lời)</label><span class="ck"><input id="vwTrail" type="checkbox"></span>
    <label for="from">Từ ngày</label><input id="from" type="date" value="2020-01-01">
    <label for="to">Đến ngày (trống = nay)</label><input id="to" type="date">
    <label for="pt1">Điểm 1</label><span class="ck"><input id="pt1" type="checkbox" checked></span>
@@ -248,6 +258,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
 // ===== Lõi tính toán (không phụ thuộc giao diện) =====
 const DAY = 86400000, H4 = 4 * 3600000;
 const TFS = ['M', 'W', '3D', '2D', 'D', 'H12', 'H4'];
+const H1 = 3600000;
 const STATE_NAME = ['', 'Mới lên', 'Lên 1/2', 'Lên xa', 'Mới xuống', 'Xuống 1/2', 'Xuống lâu'];
 
 function ema(src, n) {
@@ -331,6 +342,8 @@ function buildFrames(h4, opt, now) {
   // Tuần bắt đầu thứ Hai 00:00 UTC (ngày epoch 4 là thứ Hai)
   F.W = groupBars(h4, t => Math.floor((day(t) - 4) / 7), k => (k * 7 + 4 + 7) * DAY, now);
   F.M = groupBars(h4, monthKey, k => Date.UTC(Math.floor(k / 12), k % 12 + 1, 1), now);
+  if (opt.h1 && opt.h1.length) F.H1 = opt.h1.map(b => ({ t: b.t, T: b.t + H1 - 1, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0, closed: b.t + H1 - 1 < now }));
+  for (const tf of ['H1', 'H4']) if (F[tf]) F[tf].vw = weeklyVWAP(F[tf], 2, opt.vwAnchor || 0);
   return F;
 }
 
@@ -424,15 +437,36 @@ function clusterSL(bars, i, L, dir, buf) {
   return dir > 0 ? x * (1 - buf) : x * (1 + buf);
 }
 
+// VWAP tuần: giá (cao+thấp)/2 nhân khối lượng, tính lại từ đầu mỗi tuần (thứ Hai 00:00 UTC + anchor ms).
+// Giá trị ở nến i gồm cả nến i (dùng khi nến i đã đóng). Trả { v, up, dn } với dải ±k độ lệch chuẩn.
+function weeklyVWAP(bars, k, anchor) {
+  k = k === undefined ? 2 : k; anchor = anchor || 0;
+  const n = bars.length, v = new Array(n).fill(NaN), up = new Array(n).fill(NaN), dn = new Array(n).fill(NaN);
+  let key = null, s0 = 0, s1 = 0, s2 = 0;
+  for (let i = 0; i < n; i++) {
+    const b = bars[i], wk = Math.floor((b.t - anchor - 4 * DAY) / (7 * DAY));
+    if (wk !== key) { key = wk; s0 = s1 = s2 = 0; }
+    const x = (b.h + b.l) / 2, w = b.v > 0 ? b.v : 0;
+    s0 += w; s1 += w * x; s2 += w * x * x;
+    if (s0 > 0) { const m = s1 / s0, sd = Math.sqrt(Math.max(0, s2 / s0 - m * m)); v[i] = m; up[i] = m + k * sd; dn[i] = m - k * sd; }
+    else { v[i] = up[i] = dn[i] = x; }
+  }
+  return { v, up, dn };
+}
+
 // ===== Backtest =====
 function backtest(F, AN, p) {
   const out = [];
-  const plan = [['H4', 'H12', 'D'], ['H12', '2D', '3D']]; // khung vào lệnh, nhóm lớn
-  for (const [tf, g1, g2] of plan) {
-    if (p.tfOnly && p.tfOnly !== 'both' && p.tfOnly !== tf) continue;
+  // khung vào lệnh -> nhóm lớn phải cùng chiều. H1 dùng nhóm theo p.h1Group (mặc định H4).
+  const h1g = { H4: ['H4'], N1: ['H12', 'D'], H4N1: ['H4', 'H12', 'D'] }[p.h1Group || 'H4'] || ['H4'];
+  const plan = [['H1', h1g], ['H4', ['H12', 'D']], ['H12', ['2D', '3D']]];
+  const want = p.tfSet ? String(p.tfSet).split(',') : (p.tfOnly && p.tfOnly !== 'both' ? [p.tfOnly] : ['H4', 'H12']);
+  for (const [tf, grp] of plan) {
+    if (!want.includes(tf) || !F[tf] || !AN[tf]) continue;
     const bars = F[tf].filter(b => b.closed), A = AN[tf], n = bars.length;
     let freeAt = -1; const taken = {};
-    const big = [g1, g2, 'W'].map(x => ({ x, ix: alignClosed(bars, F[x]), side: AN[x].side }));
+    const big = grp.concat('W').map(x => ({ x, ix: alignClosed(bars, F[x]), side: AN[x].side }));
+    const ng = grp.length;
     const ev = forms(A, p);
     const pv = pivots(bars, p.tpPivotK);
     const t0 = p.from, t1 = p.to;
@@ -447,14 +481,14 @@ function backtest(F, AN, p) {
       if (p.oneAtATime && freeAt >= e.i + 1) continue;
       if (p.dedupe && taken[e.i + '|' + e.dir]) continue;
       const sd = big.map(o => o.ix[e.i] >= 0 ? o.side[o.ix[e.i]] : 0);
-      const gd = groupDir(sd[0], sd[1]);
+      let gd = sd[0]; for (let q = 1; q < ng; q++) gd = groupDir(gd, sd[q]);
       if (p.needGroup && gd !== e.dir) continue;
-      const wDir = sd[2], withW = wDir === e.dir;
+      const wDir = sd[ng], withW = wDir === e.dir;
       if (p.wFilter === 'with' && !withW) continue;
       if (p.wFilter === 'against' && withW) continue;
       const key = e.dir + '|' + e.pt;
       if (busy[key] !== undefined && busy[key] >= e.i + 1) continue;
-      const tr = simulate(bars, A, pv, e, p);
+      const tr = simulate(bars, A, pv, e, p, (tf === 'H1' || tf === 'H4') && p.slModeLow === 'vwap' ? F[tf].vw : null);
       if (!tr) continue;
       busy[key] = tr.xi; freeAt = Math.max(freeAt, tr.xi); taken[e.i + '|' + e.dir] = 1;
       out.push(Object.assign(tr, { tf, pt: e.pt, dir: e.dir, withW, gd, sig: b.T }));
@@ -463,9 +497,20 @@ function backtest(F, AN, p) {
   out.sort((a, b) => a.xt - b.xt);
   return out;
 }
-function simulate(bars, A, pv, e, p) {
+function simulate(bars, A, pv, e, p, vw) {
   const dir = e.dir, ei = e.i + 1, entry = bars[ei].o;
-  let sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
+  let sl, slKind = 'cụm';
+  const vb = p.vwBuf || 0;
+  if (vw) {
+    const v = vw.v[e.i], c = bars[e.i].c, band = dir > 0 ? vw.dn[e.i] : vw.up[e.i];
+    // vwLine: 'mid' = SL ở đường VWAP; 'band' = SL ở dải ±2σ; 'filter' = chỉ lọc phía VWAP, SL vẫn theo cụm
+    if (Number.isFinite(v) && dir * (c - v) > 0) {
+      if (p.vwLine === 'filter') sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
+      else { sl = (p.vwLine === 'band' ? band : v) * (1 - dir * vb); slKind = 'VWAP'; }
+    }
+    else if (p.vwWrong === 'cluster') sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
+    else return null; // giá đang ở sai phía VWAP tuần: bỏ lệnh
+  } else sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
   const risk = dir * (entry - sl);
   if (!(risk > entry * p.minRisk)) return null;
   let tp = null, tpKind = p.tpMode;
@@ -492,12 +537,13 @@ function simulate(bars, A, pv, e, p) {
     // cập nhật cho nến sau
     if (p.beOn && !be && dir * ((dir > 0 ? b.h : b.l) - entry) >= p.beR * risk) { be = true; sl = dir > 0 ? Math.max(sl, entry) : Math.min(sl, entry); }
     if (be && p.trailOn) { const ns = clusterSL(bars, j, p.trailLen, dir, p.slBuf); sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns); }
+    if (vw && slKind === 'VWAP' && p.vwTrail && Number.isFinite(vw.v[j])) { const ns = (p.vwLine === 'band' ? (dir > 0 ? vw.dn[j] : vw.up[j]) : vw.v[j]) * (1 - dir * vb); if (dir * (b.c - ns) > 0) sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns); }
     if (j - ei > p.maxHold) { xi = j; xp = b.c; why = 'Quá lâu'; break; }
   }
   if (xi < 0) return null; // lệnh còn mở tới nay
   const fee = (entry + xp) * p.fee / risk;
   const r = dir * (xp - entry) / risk - fee;
-  return { ei, xi, et: bars[ei].t, xt: bars[xi].T, entry, sl0: entry - dir * risk, tp, tpKind, exit: xp, r, why };
+  return { ei, xi, et: bars[ei].t, xt: bars[xi].T, entry, sl0: entry - dir * risk, slKind, tp, tpKind, exit: xp, r, why };
 }
 function stats(trs, riskPct) {
   const n = trs.length; if (!n) return { n: 0 };
@@ -508,7 +554,7 @@ function stats(trs, riskPct) {
   }
   return { n, win: w / n, avg: sum / n, sum, pf: sn > 0 ? sp / sn : Infinity, dd, ret: eq - 1, curve };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { rsiPriceFor, ema, sma, wma, rsi, buildFrames, analyze, forms, alignClosed, backtest, stats, pivots, TFS, STATE_NAME, DAY, H4 };
+if (typeof module !== 'undefined' && module.exports) module.exports = { weeklyVWAP, H1, rsiPriceFor, ema, sma, wma, rsi, buildFrames, analyze, forms, alignClosed, backtest, stats, pivots, TFS, STATE_NAME, DAY, H4 };
 
 </script>
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
@@ -516,9 +562,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { rsiPrice
 {
 const $ = id => document.getElementById(id);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-const NUM = ['rsiLen','len9','len45','confirm','gapMin','conv1','conv2','typDefault','off2','off3','pivotK','slLen','slBuf','minRisk','tpMinR','tpFixR','tpLook','tpPivotK','beR','trailLen','fee','riskPct','maxHold','cap','capRisk'];
-const CK = ['oneAtATime','dedupe','fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol'];
-const SEL = ['sideOnly','line9Type','wFilter','tpMode','from','to','mkt','sym'];
+const NUM = ['vwBuf','rsiLen','len9','len45','confirm','gapMin','conv1','conv2','typDefault','off2','off3','pivotK','slLen','slBuf','minRisk','tpMinR','tpFixR','tpLook','tpPivotK','beR','trailLen','fee','riskPct','maxHold','cap','capRisk'];
+const CK = ['oneAtATime','dedupe','fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol','showVw','showVwB','vwTrail'];
+const SEL = ['tfSet','h1Group','slModeLow','vwLine','vwWrong','sideOnly','line9Type','wFilter','tpMode','from','to','mkt','sym'];
 const DEF = {}; for (const i of NUM.concat(SEL)) DEF[i] = $(i).value; for (const i of CK) DEF[i] = $(i).checked;
 let ui = { theme: 'dark', split: true, tfL: 'H4', tfR: 'D', pos: null };
 try { const s = JSON.parse(LS('nhipSet') || '{}'); for (const k in s.f || {}) { const e = $(k); if (!e) continue; if (e.type === 'checkbox') e.checked = s.f[k]; else e.value = s.f[k]; } Object.assign(ui, s.ui || {}); } catch (e) {}
@@ -529,6 +575,7 @@ function params() {
   return { rsiLen: n('rsiLen'), len9: n('len9'), len45: n('len45'), line9Type: $('line9Type').value, confirm: n('confirm'), gapMin: n('gapMin'),
     conv1: n('conv1') / 100, conv2: n('conv2') / 100, fallback: $('fallback').checked, typDefault: n('typDefault'), off2: n('off2'), off3: n('off3'), pivotK: n('pivotK'),
     points: [1, 2, 3].filter(k => $('pt' + k).checked), needGroup: $('needGroup').checked, wFilter: $('wFilter').value,
+    tfSet: $('tfSet').value, h1Group: $('h1Group').value, slModeLow: $('slModeLow').value, vwLine: $('vwLine').value, vwWrong: $('vwWrong').value, vwBuf: n('vwBuf') / 100, vwTrail: $('vwTrail').checked,
     sideOnly: $('sideOnly').value, oneAtATime: $('oneAtATime').checked, dedupe: $('dedupe').checked,
     slLen: n('slLen'), slBuf: n('slBuf') / 100, minRisk: n('minRisk') / 100, tpMode: $('tpMode').value, tpMinR: n('tpMinR'), tpFixR: n('tpFixR'), tpLook: n('tpLook'), tpPivotK: n('tpPivotK'),
     beOn: $('beOn').checked, beR: n('beR'), trailOn: $('trailOn').checked, trailLen: n('trailLen'), fee: n('fee') / 100, riskPct: n('riskPct') / 100, maxHold: n('maxHold'),
@@ -543,14 +590,17 @@ const STC = ['#787b86', '#4caf50', '#1b8a3c', '#a5d6a7', '#ff8a80', '#e53935', '
 // ---------- giao diện chung ----------
 function applyTheme() { document.documentElement.dataset.ui = ui.theme; $('bTheme').textContent = ui.theme === 'dark' ? '☀' : '☾'; }
 applyTheme();
-$('tfs').innerHTML = TFS.map(t => '<button data-tf="' + t + '">' + t + '</button>').join('');
+const TFV = TFS.concat('H1');
+const tfList = () => F && F.H1 ? TFV : TFS;
+$('tfs').innerHTML = TFV.map(t => '<button data-tf="' + t + '">' + t + '</button>').join('');
 function markTf() { for (const b of $('tfs').children) b.setAttribute('aria-pressed', b.dataset.tf === ui.tfL); }
 markTf();
-$('tfs').onclick = e => { const b = e.target.closest('button'); if (!b) return; ui.tfL = b.dataset.tf; markTf(); saveSet(); P.L.tf = ui.tfL; P.L.trades = null; drawPane(P.L); updVon(); };
+$('tfs').onclick = async e => { const b = e.target.closest('button'); if (!b) return; ui.tfL = b.dataset.tf; markTf(); saveSet(); P.L.tf = ui.tfL; P.L.trades = null;
+  if (ui.tfL === 'H1' && !(F && F.H1)) { await loadH1(); return; } drawPane(P.L); updVon(); };
 function setSplit() { $('main').classList.toggle('one', !ui.split); $('bSplit').classList.toggle('on', ui.split); setTimeout(resizeAll, 30); }
 $('bSplit').onclick = () => { ui.split = !ui.split; saveSet(); setSplit(); if (ui.split) drawPane(P.R); };
 $('bTheme').onclick = () => { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; saveSet(); applyTheme(); for (const p of [P.L, P.R]) { mkChart(p); drawPane(p); } };
-for (const id of ['showForm', 'showTing', 'showVol', 'onlyValid', 'showMk']) $(id).addEventListener('change', () => { saveSet(); drawPane(P.L); drawPane(P.R); });
+for (const id of ['showForm', 'showTing', 'showVol', 'showVw', 'showVwB', 'onlyValid', 'showMk']) $(id).addEventListener('change', () => { saveSet(); drawPane(P.L); drawPane(P.R); });
 // bảng nổi
 function openFloat(t) { $('float').classList.add('open'); for (const b of $('ftabs').children) b.setAttribute('aria-pressed', b.dataset.t === t); for (const d of document.querySelectorAll('[data-p]')) d.hidden = d.dataset.p !== t; for (const [id, k] of [['bVon', 'von'], ['bTf', 'tf'], ['bNote', 'note']]) $(id).classList.toggle('on', k === t); }
 function closeFloat() { $('float').classList.remove('open'); for (const id of ['bVon', 'bTf', 'bNote']) $(id).classList.remove('on'); }
@@ -570,10 +620,11 @@ for (const m of ['mSet', 'mBt']) $(m).addEventListener('click', e => { if (e.tar
 $('bSet').onclick = () => $('mSet').classList.add('open');
 $('bBt').onclick = () => { $('slLenBt').value = $('slLen').value; $('mBt').classList.add('open'); };
 $('slLenBt').addEventListener('change', () => { $('slLen').value = $('slLenBt').value; saveSet(); recompute(); });
-const PRESET = { A: { pt1: false, pt2: false, pt3: true, slLen: 15 }, B: { pt1: false, pt2: true, pt3: true, slLen: 15 }, C: { pt1: true, pt2: true, pt3: true, slLen: 20 }, D: { pt1: false, pt2: false, pt3: true, slLen: 20, tpMode: 'fixed', tpFixR: 3 }, def: {} };
+const PRESET = { A: { pt1: false, pt2: false, pt3: true, slLen: 15 }, B: { pt1: false, pt2: true, pt3: true, slLen: 15 }, C: { pt1: true, pt2: true, pt3: true, slLen: 20 }, D: { pt1: false, pt2: false, pt3: true, slLen: 20, tpMode: 'fixed', tpFixR: 3 },
+  E: { pt1: false, pt2: false, pt3: true, slLen: 15, slModeLow: 'vwap', vwLine: 'filter' }, F: { pt1: false, pt2: false, pt3: true, slLen: 20, tpMode: 'fixed', tpFixR: 3, slModeLow: 'vwap', vwLine: 'filter' }, def: {} };
 $('preset').addEventListener('change', () => {
   const v = PRESET[$('preset').value]; if (!v) return;
-  for (const i of ['pt1', 'pt2', 'pt3', 'needGroup', 'wFilter', 'sideOnly', 'oneAtATime', 'dedupe', 'slLen', 'slBuf', 'minRisk', 'tpMode', 'tpMinR', 'tpFixR', 'tpLook', 'tpPivotK', 'beOn', 'beR', 'trailOn', 'trailLen', 'maxHold']) {
+  for (const i of ['pt1', 'pt2', 'pt3', 'needGroup', 'wFilter', 'sideOnly', 'oneAtATime', 'dedupe', 'slLen', 'slBuf', 'minRisk', 'tpMode', 'tpMinR', 'tpFixR', 'tpLook', 'tpPivotK', 'beOn', 'beR', 'trailOn', 'trailLen', 'maxHold', 'tfSet', 'h1Group', 'slModeLow', 'vwLine', 'vwWrong', 'vwBuf', 'vwTrail']) {
     const e = $(i), x = i in v ? v[i] : DEF[i]; if (e.type === 'checkbox') e.checked = x; else e.value = x; }
   $('slLenBt').value = $('slLen').value; $('preset').value = ''; saveSet(); recompute(); $('btInfo').textContent = 'Đã điền phương án, bấm Chạy backtest.';
 });
@@ -586,13 +637,13 @@ const sym = () => ($('sym').value || 'BTCUSDT').trim().toUpperCase().replace(/[^
 const cacheKey = () => 'nhipData:' + mkt() + ':' + sym();
 function conn(txt, cls) { $('conn').className = cls || ''; $('conn').lastElementChild.textContent = txt; }
 const HOSTS = { spot: ['https://api.binance.com/api/v3/klines', 'https://data-api.binance.vision/api/v3/klines'], fut: ['https://fapi.binance.com/fapi/v1/klines'] };
-async function fetchKlines(start, onProg) {
+async function fetchKlines(start, onProg, iv) {
   let err = null;
   for (const url of HOSTS[mkt()]) {
     try {
       const out = []; let t = start;
       for (;;) {
-        const r = await fetch(url + '?symbol=' + sym() + '&interval=4h&limit=1000&startTime=' + t);
+        const r = await fetch(url + '?symbol=' + sym() + '&interval=' + (iv || '4h') + '&limit=1000&startTime=' + t);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const a = await r.json(); if (!Array.isArray(a)) throw new Error('dữ liệu lạ');
         for (const k of a) out.push({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] });
@@ -608,8 +659,28 @@ async function fetchKlines(start, onProg) {
 function merge(a, b) { const m = new Map(); for (const x of a) m.set(x.t, x); for (const x of b) m.set(x.t, x); return [...m.values()].sort((u, v) => u.t - v.t); }
 function cacheSave() { if (!demo) LS(cacheKey(), JSON.stringify(h4.map(b => [b.t, b.o, b.h, b.l, b.c, +(b.v || 0).toFixed(2)]))); }
 function cacheLoad() { try { return JSON.parse(LS(cacheKey()) || '[]').map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] || 0 })); } catch (e) { return []; } }
+// Nến 1 giờ: chỉ tải khi mở khung H1 hoặc backtest có H1 (từ 01/09/2019 để đủ nến khởi động chỉ báo)
+let h1 = [], h1Busy = null;
+const cacheKey1 = () => 'nhipData1h:' + mkt() + ':' + sym();
+function cacheSave1() { if (!demo && h1.length) LS(cacheKey1(), JSON.stringify(h1.map(b => [b.t, b.o, b.h, b.l, b.c, +(b.v || 0).toFixed(2)]))); }
+function cacheLoad1() { try { return JSON.parse(LS(cacheKey1()) || '[]').map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] || 0 })); } catch (e) { return []; } }
+function loadH1() {
+  if (demo) { conn('Dữ liệu giả lập không có khung H1', 'bad'); return Promise.resolve(false); }
+  if (h1Busy) return h1Busy;
+  h1Busy = (async () => {
+    if (!h1.length) h1 = cacheLoad1();
+    try {
+      const nw = await fetchKlines(h1.length ? h1[h1.length - 1].t : Date.UTC(2019, 8, 1), n => conn('Đang lấy nến 1 giờ: ' + (h1.length + n) + ' nến…'), '1h');
+      h1 = merge(h1, nw); cacheSave1(); conn(live ? 'Đã có nến 1 giờ' : 'Nến 1 giờ đã lấy xong', 'ok');
+      recompute(); if (live) startWs(); return true;
+    } catch (e) { conn('Không lấy được nến 1 giờ (' + e.message + ')', 'bad'); if (h1.length) recompute(); return h1.length > 0; }
+    finally { h1Busy = null; }
+  })();
+  return h1Busy;
+}
 async function load() {
-  demo = false; showDemo(false); stopWs();
+  const wantL = ui.tfL === 'H1', wantR = ui.tfR === 'H1';
+  demo = false; h1 = []; showDemo(false); stopWs();
   h4 = cacheLoad();
   if (h4.length) { conn('Dữ liệu đã lưu, đang lấy phần mới…'); recompute(); }
   else conn('Đang lấy nến 4 giờ ' + sym() + ' từ 2017…');
@@ -618,6 +689,7 @@ async function load() {
     if (!nw.length && !h4.length) throw new Error('không có nến');
     h4 = merge(h4, nw); cacheSave(); live = true; $('overlay').style.display = 'none';
     recompute(); startWs();
+    if (wantL || wantR) loadH1().then(ok => { if (!ok || !F.H1) return; if (wantL) { ui.tfL = P.L.tf = 'H1'; markTf(); drawPane(P.L); } if (wantR) { ui.tfR = P.R.tf = 'H1'; drawPane(P.R); } });
   } catch (e) {
     live = false;
     if (h4.length) conn('Không lấy được phần mới (' + e.message + '). Dữ liệu tới ' + fmtT(h4[h4.length - 1].t + H4), 'bad');
@@ -625,19 +697,25 @@ async function load() {
   }
 }
 function stopWs() { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } clearTimeout(wsTimer); clearInterval(pollId); }
-let pend = null, thr = null, wsFail = 0, pollId = null;
+let pend = null, pend1 = null, thr = null, wsFail = 0, pollId = null;
 function startWs() {
   stopWs();
-  const url = (mkt() === 'fut' ? 'wss://fstream.binance.com/ws/' : 'wss://stream.binance.com:9443/ws/') + sym().toLowerCase() + '@kline_4h';
+  const s = sym().toLowerCase(), base = mkt() === 'fut' ? 'wss://fstream.binance.com' : 'wss://stream.binance.com:9443';
+  const url = h1.length ? base + '/stream?streams=' + s + '@kline_4h/' + s + '@kline_1h' : base + '/ws/' + s + '@kline_4h';
   try { ws = new WebSocket(url); } catch (e) { conn('Cập nhật mỗi 30 giây (không mở được WebSocket)', 'ok'); poll(); return; }
   let opened = false;
   ws.onopen = () => { opened = true; wsFail = 0; conn('Thời gian thực (WebSocket)', 'ok'); };
-  ws.onmessage = m => { try { const k = JSON.parse(m.data).k; if (!k) return; pend = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v }; if (!thr) thr = setTimeout(flush, 1500); } catch (e) {} };
+  ws.onmessage = m => { try { const d = JSON.parse(m.data), k = (d.data || d).k; if (!k) return; const b = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v }; if (k.i === '1h') pend1 = b; else pend = b; if (!thr) thr = setTimeout(flush, 1500); } catch (e) {} };
   ws.onclose = () => { if (!opened && ++wsFail >= 2) { ws = null; conn('Cập nhật mỗi 30 giây (mạng chặn WebSocket)', 'ok'); poll(); return; }
     conn('Mất kết nối, đang nối lại…', 'bad'); wsTimer = setTimeout(startWs, 5000); };
 }
-function flush() { thr = null; if (!pend || demo) return; const b = pend; pend = null; const last = h4[h4.length - 1]; const newBar = !last || b.t > last.t; h4 = merge(h4, [b]); if (newBar) { cacheSave(); recompute(); } else recompute(true); }
-function poll() { clearInterval(pollId); pollId = setInterval(async () => { if (!live || demo || document.hidden) return; try { h4 = merge(h4, await fetchKlines(h4[h4.length - 1].t)); cacheSave(); recompute(true); } catch (e) {} }, 30000); }
+function flush() {
+  thr = null; if (demo || (!pend && !pend1)) return; let newBar = false;
+  if (pend) { const b = pend; pend = null; const last = h4[h4.length - 1]; if (!last || b.t > last.t) newBar = true; h4 = merge(h4, [b]); if (newBar) cacheSave(); }
+  if (pend1 && h1.length) { const b = pend1; pend1 = null; const last = h1[h1.length - 1]; if (b.t > last.t) { newBar = true; } h1 = merge(h1, [b]); } else pend1 = null;
+  newBar ? recompute() : recompute(true);
+}
+function poll() { clearInterval(pollId); pollId = setInterval(async () => { if (!live || demo || document.hidden) return; try { h4 = merge(h4, await fetchKlines(h4[h4.length - 1].t)); cacheSave(); if (h1.length) h1 = merge(h1, await fetchKlines(h1[h1.length - 1].t, null, '1h')); recompute(true); } catch (e) {} }, 30000); }
 function showDemo(v) { for (const e of document.querySelectorAll('.demo')) e.style.display = v ? 'block' : 'none'; }
 function synth() {
   let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -650,7 +728,7 @@ function synth() {
   }
   return out;
 }
-function useDemo() { stopWs(); demo = true; live = false; h4 = synth(); showDemo(true); $('overlay').style.display = 'none'; conn('Dữ liệu giả lập, không phải giá thật', 'bad'); recompute(); }
+function useDemo() { stopWs(); demo = true; h1 = []; live = false; h4 = synth(); showDemo(true); $('overlay').style.display = 'none'; conn('Dữ liệu giả lập, không phải giá thật', 'bad'); recompute(); }
 async function readFiles(files) {
   let all = [];
   for (const f of files) {
@@ -687,8 +765,9 @@ for (const i of ['rsiLen', 'len9', 'len45', 'line9Type', 'confirm', 'gapMin', 'c
 function recompute(tick) {
   if (!h4.length) return;
   const p = params();
-  F = buildFrames(h4, p, Date.now()); AN = {};
-  for (const tf of TFS) { FV[tf] = F[tf].filter(b => b.closed); AN[tf] = analyze(FV[tf], p); }
+  F = buildFrames(h4, Object.assign({}, p, { h1: !demo && h1.length ? h1 : null }), Date.now()); AN = {};
+  if (!F.H1) { if (P.L.tf === 'H1') { P.L.tf = ui.tfL = 'H4'; markTf(); } if (P.R.tf === 'H1') P.R.tf = ui.tfR = 'D'; }
+  for (const tf of tfList()) { FV[tf] = F[tf].filter(b => b.closed); AN[tf] = analyze(FV[tf], p); }
   const last = h4[h4.length - 1], dOpen = F.D[F.D.length - 1].o;
   $('price').textContent = px(last.c); const ch = (last.c / dOpen - 1) * 100;
   $('chg').textContent = (ch >= 0 ? '+' : '') + fx(ch) + '% từ 7h'; $('chg').className = ch >= 0 ? 'u' : 'd'; $('chg').title = 'So với giá mở nến ngày (7 giờ sáng Việt Nam): ' + px(dOpen);
@@ -697,7 +776,7 @@ function recompute(tick) {
   drawTable(); updVon();
 }
 function drawTable() {
-  $('tfTable').tBodies[0].innerHTML = TFS.map(tf => {
+  $('tfTable').tBodies[0].innerHTML = tfList().map(tf => {
     const A = AN[tf], n = FV[tf].length - 1; if (n < 0) return '';
     const st = A.state[n], since = A.cyc[n] >= 0 ? n - A.cyc[n] + 1 : '';
     return '<tr><td><b>' + tf + '</b></td><td>' + (st ? '<span class="badge" style="margin:0;background:' + STC[st] + '">' + st + ' · ' + STATE_NAME[st] + '</span>' : '–') + '</td><td>' + fx(A.R[n]) + '</td><td>' + fx(A.E[n]) + '</td><td>' + fx(A.W[n]) + '</td><td>' + since + '</td></tr>';
@@ -715,6 +794,7 @@ function drawTable() {
 
 // ---------- biểu đồ ----------
 const tz = -new Date().getTimezoneOffset() * 60, tt = t => Math.floor(t / 1000) + tz;
+const wk = t => Math.floor((t - 4 * DAY) / (7 * DAY));
 const P = { L: { id: 'L', tf: ui.tfL }, R: { id: 'R', tf: ui.tfR } };
 function col() { const d = ui.theme === 'dark'; return { bg: d ? '#10131c' : '#ffffff', txt: d ? '#b2b5be' : '#131722', grid: d ? '#1c2130' : '#f0f3fa', bord: d ? '#2a3042' : '#e0e3eb', rsi: d ? '#e8eaf0' : '#131722', wm: d ? 'rgba(178,181,190,.08)' : 'rgba(19,23,34,.06)', lvl: d ? '#434a5e' : '#b8bfd0' }; }
 function mkChart(p) {
@@ -727,6 +807,8 @@ function mkChart(p) {
     timeScale: { timeVisible: true, borderColor: c.bord, rightOffset: 6 }, crosshair: { mode: 0 },
     watermark: { visible: true, text: '', color: c.wm, fontSize: 30, horzAlign: 'center', vertAlign: 'center' },
     localization: { priceFormatter: v => Math.abs(v) >= 10 ? v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : v.toFixed(Math.abs(v) >= 1 ? 2 : 4) } });
+  const vl = (cl, w, st) => ch.addLineSeries({ color: cl, lineWidth: w, lineStyle: st, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  p.sVw = vl('#ab47bc', 2, 0); p.sVu = vl('rgba(171,71,188,.55)', 1, 2); p.sVd = vl('rgba(171,71,188,.55)', 1, 2);
   p.sC = ch.addCandlestickSeries({ upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false });
   ch.priceScale('right').applyOptions({ scaleMargins: { top: 0.06, bottom: 0.41 } });
   p.sV = ch.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
@@ -746,11 +828,11 @@ new ResizeObserver(resizeAll).observe($('main'));
 function legend(p, i) {
   if (!p.bars) return; const n = p.bars.length; if (i === undefined) i = n - 1; const b = p.bars[i]; if (!b) return; const A = p.full, nv = FV[p.tf].length;
   const cl = b.c >= b.o ? 'u' : 'd';
-  const sel = p.id === 'R' ? '<select aria-label="Khung biểu đồ phải" id="tfRsel">' + TFS.map(t => '<option' + (t === p.tf ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' : '';
-  $('lp' + p.id).innerHTML = '<b>' + sym() + ' · ' + p.tf + '</b>' + sel + ' <span class="k">O</span> <span class="' + cl + '">' + px(b.o) + '</span> <span class="k">H</span> <span class="' + cl + '">' + px(b.h) + '</span> <span class="k">L</span> <span class="' + cl + '">' + px(b.l) + '</span> <span class="k">C</span> <span class="' + cl + '">' + px(b.c) + '</span>' + (i >= nv ? ' <span class="k">(đang chạy)</span>' : '');
+  const sel = p.id === 'R' ? '<select aria-label="Khung biểu đồ phải" id="tfRsel">' + TFV.map(t => '<option' + (t === p.tf ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' : '';
+  $('lp' + p.id).innerHTML = '<b>' + sym() + ' · ' + p.tf + '</b>' + sel + ' <span class="k">O</span> <span class="' + cl + '">' + px(b.o) + '</span> <span class="k">H</span> <span class="' + cl + '">' + px(b.h) + '</span> <span class="k">L</span> <span class="' + cl + '">' + px(b.l) + '</span> <span class="k">C</span> <span class="' + cl + '">' + px(b.c) + '</span>' + (i >= nv ? ' <span class="k">(đang chạy)</span>' : '') + (p.vw && $('showVw').checked && Number.isFinite(p.vw.v[i]) ? ' <span class="k">VWAP tuần</span> <b style="color:#ab47bc">' + px(p.vw.v[i]) + '</b>' + ($('showVwB').checked ? ' <span class="k">±2σ</span> ' + px(p.vw.up[i]) + ' / ' + px(p.vw.dn[i]) : '') : '');
   const st = i < nv ? AN[p.tf].state[i] : (nv ? AN[p.tf].state[nv - 1] : 0);
   $('lr' + p.id).innerHTML = '<span class="k">RSI ' + $('rsiLen').value + '</span> <b>' + fx(A.R[i]) + '</b> <span class="k">' + ($('line9Type').value === 'sma' ? 'SMA' : 'EMA') + $('len9').value + '</span> <b style="color:#f7a600">' + fx(A.E[i]) + '</b> <span class="k">WMA' + $('len45').value + '</span> <b style="color:#f23645">' + fx(A.W[i]) + '</b>' + (st ? '<span class="badge" style="background:' + STC[st] + '">' + st + ' · ' + STATE_NAME[st] + '</span>' : '');
-  const s = $('tfRsel'); if (s) s.onchange = () => { ui.tfR = P.R.tf = s.value; saveSet(); drawPane(P.R); };
+  const s = $('tfRsel'); if (s) s.onchange = async () => { ui.tfR = P.R.tf = s.value; saveSet(); if (s.value === 'H1' && !(F && F.H1)) { await loadH1(); return; } drawPane(P.R); };
 }
 function drawPane(p, tick) {
   if (p.id === 'R' && !ui.split) return;
@@ -759,6 +841,7 @@ function drawPane(p, tick) {
   const tf = p.tf, bars = F[tf], A = AN[tf], nv = FV[tf].length, prm = params(), c = col();
   const same = tick && p.bars && p.bars.length === bars.length && p.bars[0].t === bars[0].t;
   p.bars = bars; p.full = analyze(bars, prm);
+  p.vw = ['H1', 'H4', 'H12', 'D'].includes(tf) ? (bars.vw || weeklyVWAP(bars, 2, 0)) : null;
   p.ix = new Map(bars.map((b, i) => [tt(b.t), i]));
   if (!p.chart) { legend(p); return; }
   const cd = b => ({ time: tt(b.t), open: b.o, high: b.h, low: b.l, close: b.c });
@@ -768,11 +851,14 @@ function drawPane(p, tick) {
   if (same) {
     const i = bars.length - 1; p.sC.update(cd(bars[i])); p.sV.update(vd(bars[i]));
     p.sR.update(pt(p.full.R, i)); p.sE.update(pt(p.full.E, i)); p.sW.update(pt(p.full.W, i));
+    if (p.vw && $('showVw').checked) { p.sVw.update(pt(p.vw.v, i)); if ($('showVwB').checked) { p.sVu.update(pt(p.vw.up, i)); p.sVd.update(pt(p.vw.dn, i)); } }
   } else {
     const vr = p.bars0 === tf + bars[0].t ? p.chart.timeScale().getVisibleLogicalRange() : null;
     p.sC.setData(bars.map(cd)); p.sV.setData(bars.map(vd));
     p.sR.setData(bars.map((b, i) => pt(p.full.R, i))); p.sE.setData(bars.map((b, i) => pt(p.full.E, i))); p.sW.setData(bars.map((b, i) => pt(p.full.W, i)));
     p.sS.setData(bars.map(sd));
+    const on = p.vw && $('showVw').checked, ob = on && $('showVwB').checked, gap = (arr, i) => i > 0 && wk(bars[i].t) !== wk(bars[i - 1].t) ? { time: tt(bars[i].t) } : pt(arr, i);
+    p.sVw.setData(on ? bars.map((b, i) => gap(p.vw.v, i)) : []); p.sVu.setData(ob ? bars.map((b, i) => gap(p.vw.up, i)) : []); p.sVd.setData(ob ? bars.map((b, i) => gap(p.vw.dn, i)) : []);
     setMarkers(p);
     if (vr) p.chart.timeScale().setVisibleLogicalRange(vr); else p.chart.timeScale().setVisibleLogicalRange({ from: bars.length - 150, to: bars.length + 6 });
     p.bars0 = tf + bars[0].t;
@@ -795,10 +881,11 @@ function setMarkers(p) {
       mk.push({ time: tt(bars[t.xi].t), position: t.dir > 0 ? 'aboveBar' : 'belowBar', color: t.r > 0 ? '#2962ff' : '#787b86', shape: 'square', text: fx(t.r, 1) + 'R' });
     }
   } else {
-    if ($('showForm').checked && (tf === 'H4' || tf === 'H12')) {
-      const big = tf === 'H4' ? ['H12', 'D'] : ['2D', '3D'], ix = big.map(x => alignClosed(FV[tf], FV[x])), only = $('onlyValid').checked;
+    if ($('showForm').checked && (tf === 'H4' || tf === 'H12' || tf === 'H1')) {
+      const big = tf === 'H4' ? ['H12', 'D'] : tf === 'H12' ? ['2D', '3D'] : { H4: ['H4'], N1: ['H12', 'D'], H4N1: ['H4', 'H12', 'D'] }[prm.h1Group] || ['H4'];
+      const ix = big.map(x => alignClosed(FV[tf], FV[x])), only = $('onlyValid').checked;
       for (const e of forms(A, prm)) {
-        const s1 = ix[0][e.i] >= 0 ? AN[big[0]].side[ix[0][e.i]] : 0, s2 = ix[1][e.i] >= 0 ? AN[big[1]].side[ix[1][e.i]] : 0, ok = s1 === s2 && s1 === e.dir;
+        const ok = big.every((x, q) => ix[q][e.i] >= 0 && AN[x].side[ix[q][e.i]] === e.dir);
         if (only && !ok) continue;
         mk.push({ time: tt(bars[e.i].t), position: e.dir > 0 ? 'belowBar' : 'aboveBar', color: ok ? (e.dir > 0 ? '#26a69a' : '#ef5350') : '#787b86', shape: e.dir > 0 ? 'arrowUp' : 'arrowDown', text: String(e.pt) });
       }
@@ -816,6 +903,7 @@ function slSug() { if (!F) return [NaN, NaN]; const b = FV[P.L.tf], n = b.length
 function updVon() {
   $('riskTxt').textContent = $('capRisk').value || '2';
   const [lo, hi] = slSug(), c = h4.length ? h4[h4.length - 1].c : NaN;
+  { const v = vwNow(); $('slVwTxt').textContent = Number.isFinite(v) ? px(v) + ' (' + (v < c ? '' : '+') + fx((v / c - 1) * 100) + '%)' : '(chỉ có ở H1, H4, H12, D)'; }
   $('slBuyTxt').innerHTML = 'SL ' + px(lo) + ' <span class="z">(' + fx((lo / c - 1) * 100) + '%)</span>'; $('slSellTxt').innerHTML = 'SL ' + px(hi) + ' <span class="z">(+' + fx((hi / c - 1) * 100) + '%)</span>';
   const cap = +$('cap').value, r = +$('capRisk').value / 100, a = +$('pxIn').value, s = +$('pxSl').value;
   if (!(cap > 0 && r > 0 && a > 0 && s > 0 && a !== s)) { $('sizeOut').textContent = 'Nhập đủ vốn, giá vào và SL.'; return; }
@@ -825,6 +913,8 @@ function updVon() {
 for (const i of ['cap', 'capRisk', 'pxIn', 'pxSl']) $(i).addEventListener('input', () => { saveSet(); updVon(); });
 $('bNow').onclick = () => { if (h4.length) { $('pxIn').value = h4[h4.length - 1].c; updVon(); } };
 $('slBuy').onclick = () => { const v = slSug()[0]; if (Number.isFinite(v)) { $('pxSl').value = v; if (!$('pxIn').value && h4.length) $('pxIn').value = h4[h4.length - 1].c; updVon(); } };
+function vwNow() { const p = P.L; return p.vw && p.bars ? p.vw.v[p.bars.length - 1] : NaN; }
+$('slVw').onclick = () => { const v = vwNow(); if (Number.isFinite(v)) { $('pxSl').value = +v.toFixed(v < 10 ? 4 : 1); if (!$('pxIn').value && h4.length) $('pxIn').value = h4[h4.length - 1].c; updVon(); } };
 $('slSell').onclick = () => { const v = slSug()[1]; if (Number.isFinite(v)) { $('pxSl').value = v; if (!$('pxIn').value && h4.length) $('pxIn').value = h4[h4.length - 1].c; updVon(); } };
 $('bPick').onclick = () => { picking = !picking; $('bPick').classList.toggle('on', picking); $('pickNote').textContent = picking ? 'Chạm vào biểu đồ trái ở mức muốn đặt SL.' : 'Bấm nút rồi chạm vào biểu đồ trái ở mức muốn đặt SL. Gần đỉnh / đáy cụm nến thì giá tự hút vào.'; };
 function pickSL(v) {
@@ -838,13 +928,15 @@ function pickSL(v) {
 // ---------- backtest ----------
 let trades = [], selKey = null, selTr = [];
 const selFilter = k => t => t.tf === k.tf && (k.dir === 0 || t.dir === k.dir) && (k.pt === 0 || t.pt === k.pt);
-$('bRun').onclick = () => {
+$('bRun').onclick = async () => {
   if (!F) { $('btInfo').textContent = 'Chưa có dữ liệu.'; return; }
   saveSet(); const p = params(); if (!p.points.length) { $('btInfo').textContent = 'Chọn ít nhất một điểm.'; return; }
+  const tfs = p.tfSet.split(',');
+  if (tfs.includes('H1') && !F.H1) { $('btInfo').textContent = 'Đang lấy nến 1 giờ…'; if (!(await loadH1()) || !F.H1) { $('btInfo').textContent = 'Không có nến 1 giờ nên không chạy được H1.'; return; } }
   $('btInfo').textContent = 'Đang tính…';
   setTimeout(() => {
     trades = backtest(F, AN, p); const rows = [];
-    for (const tf of ['H4', 'H12']) {
+    for (const tf of tfs) {
       const keys = [{ tf, dir: 0, pt: 0, name: '<b>' + tf + ' tất cả</b>' }];
       for (const dir of [1, -1]) for (const pt of p.points) keys.push({ tf, dir, pt, name: tf + ' ' + (dir > 0 ? 'mua' : 'bán') + ' điểm ' + pt });
       for (const k of keys) {
@@ -854,7 +946,9 @@ $('bRun').onclick = () => {
     }
     $('btTable').tBodies[0].innerHTML = rows.join('');
     const cut = Date.UTC(2024, 0, 1), part = x => { const s = stats(x, p.riskPct); if (!s.n) return '0 lệnh'; let e = 0, pk = 0, dd = 0; for (const t of x) { e += t.r; pk = Math.max(pk, e); dd = Math.max(dd, pk - e); } return s.n + ' lệnh, R TB ' + fx(s.avg) + ', PF ' + (s.pf === Infinity ? '∞' : fx(s.pf)) + ', tổng ' + fx(s.sum, 1) + 'R, sụt ' + fx(dd, 1) + 'R'; };
-    $('btSplit').textContent = 'Kiểm tra chia đôi (H4 và H12 gộp, theo nến tín hiệu): trước 2024 · ' + part(trades.filter(t => t.sig < cut)) + ' | từ 2024 · ' + part(trades.filter(t => t.sig >= cut)) + '. Phương án tốt phải dương ở cả hai phần.';
+    const sp = x => 'trước 2024 · ' + part(x.filter(t => t.sig < cut)) + ' | từ 2024 · ' + part(x.filter(t => t.sig >= cut));
+    $('btSplit').innerHTML = 'Kiểm tra chia đôi theo nến tín hiệu. Phương án tốt phải dương ở cả hai phần.' + (tfs.length > 1 ? '<br><b>' + tfs.join(' + ') + ' gộp:</b> ' + sp(trades) : '') + tfs.map(tf => '<br><b>' + tf + ':</b> ' + sp(trades.filter(t => t.tf === tf))).join('')
+      + (p.slModeLow === 'vwap' && p.vwLine !== 'filter' && (tfs.includes('H1') || tfs.includes('H4')) ? '<br>SL của lệnh H1 và H4 đặt theo VWAP tuần' + (p.vwLine === 'band' ? ' (dải ±2σ)' : '') + ', đệm ' + fx(p.vwBuf * 100, 1) + '%, ' + (p.vwWrong === 'skip' ? 'bỏ lệnh khi giá ở sai phía VWAP' : 'giá ở sai phía VWAP thì SL theo cụm') + '.' : '');
     $('btInfo').textContent = trades.length + ' lệnh đã đóng · ' + fmtD(Math.max(p.from, h4[0].t)) + ' tới ' + (Number.isFinite(p.to) ? fmtD(p.to) : 'nay') + (demo ? ' · DỮ LIỆU GIẢ LẬP' : '');
     pick($('btTable').tBodies[0].rows[0]);
   }, 20);
@@ -879,7 +973,7 @@ function drawEq() {
 }
 new ResizeObserver(() => drawEq()).observe($('eq'));
 function drawTr() {
-  $('trTable').tBodies[0].innerHTML = selTr.slice(-40).reverse().map(t => '<tr><td>' + fmtT(t.et) + ' ' + (t.dir > 0 ? '<span class="u">M' : '<span class="d">B') + t.pt + '</span>' + (t.withW ? '' : ' <span class="z">ngược W</span>') + '</td><td>' + px(t.entry) + '</td><td>' + px(t.sl0) + '</td><td>' + (t.tp ? px(t.tp) : '–') + '</td><td>' + t.why + '</td><td class="' + (t.r > 0 ? 'u' : 'd') + '">' + fx(t.r) + '</td></tr>').join('') || '<tr><td colspan="6">Không có lệnh.</td></tr>';
+  $('trTable').tBodies[0].innerHTML = selTr.slice(-40).reverse().map(t => '<tr><td>' + fmtT(t.et) + ' ' + (t.dir > 0 ? '<span class="u">M' : '<span class="d">B') + t.pt + '</span>' + (t.withW ? '' : ' <span class="z">ngược W</span>') + '</td><td>' + px(t.entry) + '</td><td>' + px(t.sl0) + (t.slKind === 'VWAP' ? ' <span class="z">VWAP</span>' : '') + '</td><td>' + (t.tp ? px(t.tp) : '–') + '</td><td>' + t.why + '</td><td class="' + (t.r > 0 ? 'u' : 'd') + '">' + fx(t.r) + '</td></tr>').join('') || '<tr><td colspan="6">Không có lệnh.</td></tr>';
 }
 
 setSplit();
