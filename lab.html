@@ -246,8 +246,12 @@ function simulate(bars, A, pv, e, p, vw) {
   let sl, slKind = 'cụm';
   const vb = p.vwBuf || 0;
   if (vw) {
-    const v = vw.v[e.i], c = bars[e.i].c;
-    if (Number.isFinite(v) && dir * (c - v) > 0) { sl = v * (1 - dir * vb); slKind = 'VWAP'; }
+    const v = vw.v[e.i], c = bars[e.i].c, band = dir > 0 ? vw.dn[e.i] : vw.up[e.i];
+    // vwLine: 'mid' = SL ở đường VWAP; 'band' = SL ở dải ±2σ; 'filter' = chỉ lọc phía VWAP, SL vẫn theo cụm
+    if (Number.isFinite(v) && dir * (c - v) > 0) {
+      if (p.vwLine === 'filter') sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
+      else { sl = (p.vwLine === 'band' ? band : v) * (1 - dir * vb); slKind = 'VWAP'; }
+    }
     else if (p.vwWrong === 'cluster') sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
     else return null; // giá đang ở sai phía VWAP tuần: bỏ lệnh
   } else sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
@@ -277,7 +281,7 @@ function simulate(bars, A, pv, e, p, vw) {
     // cập nhật cho nến sau
     if (p.beOn && !be && dir * ((dir > 0 ? b.h : b.l) - entry) >= p.beR * risk) { be = true; sl = dir > 0 ? Math.max(sl, entry) : Math.min(sl, entry); }
     if (be && p.trailOn) { const ns = clusterSL(bars, j, p.trailLen, dir, p.slBuf); sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns); }
-    if (vw && slKind === 'VWAP' && p.vwTrail && Number.isFinite(vw.v[j])) { const ns = vw.v[j] * (1 - dir * vb); if (dir * (b.c - ns) > 0) sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns); }
+    if (vw && slKind === 'VWAP' && p.vwTrail && Number.isFinite(vw.v[j])) { const ns = (p.vwLine === 'band' ? (dir > 0 ? vw.dn[j] : vw.up[j]) : vw.v[j]) * (1 - dir * vb); if (dir * (b.c - ns) > 0) sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns); }
     if (j - ei > p.maxHold) { xi = j; xp = b.c; why = 'Quá lâu'; break; }
   }
   if (xi < 0) return null; // lệnh còn mở tới nay
