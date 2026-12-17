@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="vi" data-ui="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhịp RSI đa khung và backtest</title>
+<meta name="claude:search" content="Bảng biểu đồ nến kiểu sàn giao dịch, nền tối, hai biểu đồ chia đôi, mỗi biểu đồ có khung RSI 14 với đường 9 (EMA) và đường 45 (WMA), dải màu 6 trạng thái nhịp và mốc giá RSI trên trục giá. Có thanh chọn khung từ tháng tới 4 giờ, bảng quản lý vốn theo 2% rủi ro, chú thích, bảng khung và phần backtest form vào lệnh 1-2-3 từ năm 2020 với tỷ lệ thắng, R trung bình, hệ số lợi nhuận và đường vốn.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10131c;--pane:#151924;--card:#1b2030;--line:#2a3042;--ink:#d8dbe4;--mute:#8a92a8;--blue:#2962ff;--up:#26a69a;--dn:#ef5350;--r9:#f7a600;--r45:#f23645;--rsi:#e8eaf0;color-scheme:dark}
+:root[data-ui=light]{--bg:#ffffff;--pane:#ffffff;--card:#f3f5f9;--line:#e0e3eb;--ink:#131722;--mute:#5d6477;--rsi:#131722;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:34px;padding:4px 10px}
+button{cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button.on,button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+input[type=checkbox]{min-height:auto;width:16px;height:16px;accent-color:var(--blue);margin:0}
+:focus-visible{outline:2px solid #ffb02e;outline-offset:1px}
+.top,.tools{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
+.top::-webkit-scrollbar,.tools::-webkit-scrollbar{display:none}
+.brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;letter-spacing:.02em;flex:none}
+.brand svg{flex:none}
+.sub{color:var(--mute);font-size:12px;flex:none}
+#sym{width:9em;text-transform:uppercase}
+#price{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+#chg{font-size:12px;flex:none}
+#conn{font-size:12px;color:var(--mute);flex:none;display:flex;align-items:center;gap:5px}
+#conn i{width:7px;height:7px;border-radius:50%;background:var(--mute);display:inline-block}
+#conn.ok i{background:var(--up)}#conn.bad i{background:var(--dn)}
+.lbl{color:var(--mute);font-size:13px;flex:none}
+.tfs{display:flex;gap:4px;flex:none}
+.tfs button{min-width:36px;padding:4px 8px}
+.pill{display:flex;align-items:center;gap:5px;border:1px solid var(--blue);border-radius:99px;padding:3px 10px;flex:none;cursor:pointer;font-weight:500}
+.sp{flex:1 0 8px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;min-height:0}
+main.one{grid-template-columns:minmax(0,1fr)}main.one #paneR{display:none}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}main.one{grid-template-rows:minmax(0,1fr)}}
+.pane{position:relative;border-left:1px solid var(--line);min-height:0;overflow:hidden}
+.pane:first-child{border-left:0}
+.pane.act{box-shadow:inset 0 0 0 1px var(--blue)}
+.ch{position:absolute;inset:0}
+.leg{position:absolute;left:8px;z-index:3;pointer-events:none;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.5;max-width:calc(100% - 90px)}
+.leg b{font-weight:600}
+.leg .k{color:var(--mute)}
+.lp{top:4px}.lr{top:63%}
+.badge{display:inline-block;padding:0 6px;border-radius:3px;color:#fff;font-weight:600;margin-left:6px}
+.leg select{pointer-events:auto;min-height:24px;padding:0 4px;font-size:12px;margin-left:6px}
+.u{color:var(--up)}.d{color:var(--dn)}.z{color:var(--mute)}
+#overlay{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);padding:16px}
+#overlay .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:460px}
+#overlay h2{font-size:17px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+/* bảng nổi */
+#float{position:fixed;z-index:20;left:16px;top:96px;width:340px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 110px);background:var(--pane);border:1px solid var(--line);border-radius:10px;display:none;flex-direction:column;box-shadow:0 10px 30px #0007}
+#float.open{display:flex}
+.fh{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;cursor:move;color:var(--mute);font-size:12px;border-bottom:1px solid var(--line);touch-action:none}
+.fh button{margin-left:auto;min-height:28px;padding:0 9px}
+.ftabs{display:flex;border-bottom:1px solid var(--line)}
+.ftabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:2px solid transparent;min-height:40px}
+.ftabs button[aria-pressed=true]{color:var(--ink);background:none;border-bottom-color:var(--blue)}
+.fb{overflow:auto;padding:12px}
+.card{background:var(--card);border-radius:8px;padding:12px;margin-bottom:10px}
+.card h3{font-size:14px;margin:0 0 8px}
+.kv{display:grid;grid-template-columns:1fr 130px;gap:6px 10px;align-items:center}
+.kv input,.kv select{width:100%;text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.two button{display:flex;flex-direction:column;align-items:center;padding:6px;white-space:normal}
+.note{color:var(--mute);font-size:12.5px}
+.big{font-size:16px;font-weight:600;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12.5px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
+/* hộp thoại */
+.modal{position:fixed;inset:0;z-index:30;background:#0009;display:none;align-items:center;justify-content:center;padding:12px}
+.modal.open{display:flex}
+.mbox{background:var(--pane);border:1px solid var(--line);border-radius:10px;width:min(560px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+.mbox.wide{width:min(1100px,100%)}
+.mh{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600;gap:8px}
+.mh button{margin-left:auto}
+.mb{overflow:auto;padding:4px 14px 14px}
+.mb h3{font-size:14px;margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.mf{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:center}
+.mf .sp{flex:1}
+.set{display:grid;grid-template-columns:1fr 150px;gap:6px 12px;align-items:center}
+.set input,.set select{width:100%}
+.set label{color:var(--ink)}
+.set .ck{display:flex;justify-content:flex-end}
+.btgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}
+#btTable tbody tr{cursor:pointer}#btTable tbody tr.sel{background:var(--card)}
+#eq{width:100%;height:220px;display:block}
+.scroll{overflow-x:auto}
+.demo{position:absolute;right:70px;top:4px;z-index:4;background:#ffb02e;color:#111;font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="9" width="3" height="8" rx="1" fill="#26a69a"/><rect x="7.5" y="4" width="3" height="13" rx="1" fill="#2962ff"/><rect x="14" y="1" width="3" height="16" rx="1" fill="#f7a600"/></svg>Nhịp RSI</div>
+ <span class="sub">Bản học tập</span>
+ <select id="mkt" aria-label="Thị trường"><option value="spot">Binance Spot</option><option value="fut">Binance Futures</option></select>
+ <input id="sym" list="coins" value="BTCUSDT" aria-label="Cặp giao dịch" autocomplete="off">
+ <datalist id="coins"><option value="BTCUSDT"><option value="ETHUSDT"><option value="SOLUSDT"><option value="XRPUSDT"><option value="LINKUSDT"><option value="BNBUSDT"></datalist>
+ <span id="price">–</span><span id="chg" class="z"></span>
+ <span id="conn"><i></i><span>Đang khởi động…</span></span>
+</header>
+<nav class="tools">
+ <span class="lbl">Khung (biểu đồ trái):</span>
+ <div class="tfs" id="tfs"></div>
+ <label class="pill"><input type="checkbox" id="showForm" checked>Form</label>
+ <label class="pill"><input type="checkbox" id="showTing" checked>Ting</label>
+ <label class="pill"><input type="checkbox" id="showVol" checked>Vol</label>
+ <span class="sp"></span>
+ <button id="bVon">Vốn</button><button id="bNote">Chú thích</button><button id="bTf">Bảng khung</button>
+ <button id="bBt">Backtest</button><button id="bSet">Cài đặt</button>
+ <button id="bSplit" class="on">Chia đôi</button><button id="bTheme" aria-label="Đổi nền sáng/tối">☀</button>
+</nav>
+<main id="main">
+ <div class="pane act" id="paneL"><div class="ch" id="chL"></div><div class="leg lp" id="lpL"></div><div class="leg lr" id="lrL"></div><span class="demo">Dữ liệu giả lập</span>
+  <div id="overlay"><div class="box"><h2>Chưa lấy được dữ liệu Binance ở đây</h2>
+   <p class="note">Trang xem trong Claude không được gọi ra máy chủ ngoài. Mở tệp HTML của trang này bằng Chrome hoặc Edge trên máy tính thì trang tự lấy nến 4 giờ từ Binance và cập nhật thời gian thực. Ở đây bạn có thể nạp tệp dữ liệu đã lưu, hoặc thử bằng dữ liệu giả lập.</p>
+   <div class="row"><label class="note" for="file">Tệp nến 4 giờ (.json, .csv)</label><input type="file" id="file" accept=".json,.csv,.txt" multiple></div>
+   <div class="row"><button id="bDemo">Dùng dữ liệu giả lập</button><button id="bRetry">Thử tải lại</button></div></div></div>
+ </div>
+ <div class="pane" id="paneR"><div class="ch" id="chR"></div><div class="leg lp" id="lpR"></div><div class="leg lr" id="lrR"></div><span class="demo">Dữ liệu giả lập</span></div>
+</main>
+
+<aside id="float" aria-label="Bảng phụ">
+ <div class="fh" id="fh"><span>⋮⋮ Kéo để di chuyển</span><button id="fClose" aria-label="Đóng">✕</button></div>
+ <div class="ftabs" id="ftabs"><button data-t="von" aria-pressed="true">Quản lý vốn</button><button data-t="tf">Bảng khung</button><button data-t="note">Chú thích</button></div>
+ <div class="fb">
+  <div data-p="von">
+   <div class="card"><h3>Mỗi lệnh không lỗ quá <span id="riskTxt">2</span>% tài khoản</h3>
+    <div class="kv">
+     <label for="cap">Vốn tài khoản (USDT)</label><input id="cap" type="number" value="1000" inputmode="decimal">
+     <label for="capRisk">Rủi ro tối đa (%)</label><input id="capRisk" type="number" value="2" step="0.1" inputmode="decimal">
+     <label for="pxIn">Giá vào</label><input id="pxIn" type="number" step="any" inputmode="decimal">
+     <label for="pxSl">Giá SL</label><input id="pxSl" type="number" step="any" inputmode="decimal">
+    </div>
+    <div class="row" style="justify-content:flex-end"><button id="bNow">Lấy giá hiện tại</button></div>
+    <p class="note" style="margin:10px 0 0">SL gợi ý theo đáy / đỉnh cụm nến gần nhất (biểu đồ trái):</p>
+    <div class="two"><button id="slBuy"><span class="u">▲ Lệnh mua</span><span id="slBuyTxt">–</span></button><button id="slSell"><span class="d">▼ Lệnh bán</span><span id="slSellTxt">–</span></button></div>
+    <button id="bPick" style="width:100%">Chọn SL trên biểu đồ</button>
+    <p class="note" id="pickNote">Bấm nút rồi chạm vào biểu đồ trái ở mức muốn đặt SL. Gần đỉnh / đáy cụm nến thì giá tự hút vào.</p>
+    <div class="big" id="sizeOut">Nhập đủ vốn, giá vào và SL.</div>
+   </div>
+   <p class="note">Khối lượng tính từ khoảng cách tới SL, không phụ thuộc đòn bẩy. Chia nhiều lần vào lệnh thì tổng lỗ các lần vẫn trong mức trên. Trang chỉ để học, không phải lời khuyên đầu tư, không đặt lệnh và không nối với tài khoản nào.</p>
+  </div>
+  <div data-p="tf" hidden>
+   <table id="tfTable"><thead><tr><th>Khung</th><th>Trạng thái</th><th>RSI</th><th>Đ.9</th><th>Đ.45</th><th>Nến</th></tr></thead><tbody></tbody></table>
+   <div id="groups" style="margin-top:10px"></div>
+   <p class="note">Tính trên nến đã đóng.</p>
+  </div>
+  <div data-p="note" hidden>
+   <div class="card"><h3>6 trạng thái nhịp RSI</h3><ul class="st" id="stList"></ul>
+    <p class="note">Nhịp bắt đầu khi RSI cắt đường 45 và đi một chiều 1 → 2 → 3 (hoặc 4 → 5 → 6). RSI chạm qua đường 45 chỉ 1–2 nến rồi quay lại thì coi là nhiễu. 2: RSI &gt; đường 9 &gt; đường 45, hai đường cách ít nhất 3 điểm. 3: RSI cắt ngược đường 9 khi hai đường đã co lại dưới 85% lúc xa nhất, hoặc co dưới 60%.</p></div>
+   <div class="card"><h3>Ting</h3><p class="note" style="margin:0">Lần đầu RSI cắt lên đường 9 trong nhịp xuống (Xuống 1/2 hoặc Xuống lâu).</p></div>
+   <div class="card"><h3>Form vào lệnh</h3><p class="note" style="margin:0">Mua: 1 = RSI tạo đáy khi nằm dưới cả đường 9 và 45. 2 = RSI cắt lên vào giữa hai đường. 3 = RSI vượt lên trên cả hai. Bán là ngược lại. Lệnh H4 cần nhóm N1 (H12 + D) cùng chiều, lệnh H12 cần nhóm N2 (2D + 3D) cùng chiều. W là mốc thuận / ngược, M là bối cảnh.</p></div>
+   <div class="card"><h3>Mốc giá RSI trên trục giá</h3><p class="note" style="margin:0">Giá đóng nến đang chạy cần đạt để RSI chạm 70, đường 9, đường 45, 30.</p></div>
+   <p class="note">Các khung gộp từ nến 4 giờ Binance theo giờ UTC (7 giờ sáng Việt Nam). Tuần mở thứ Hai.</p>
+  </div>
+ </div>
+</aside>
+
+<div class="modal" id="mSet" role="dialog" aria-label="Cài đặt"><div class="mbox">
+ <div class="mh">Cài đặt<button data-close="mSet" aria-label="Đóng">✕</button></div>
+ <div class="mb">
+  <h3>RSI (khung dưới)</h3>
+  <div class="set">
+   <label for="rsiLen">RSI – độ dài</label><input id="rsiLen" type="number" min="2" value="14">
+   <label for="line9Type">Đường 9 – loại</label><select id="line9Type"><option value="ema">EMA</option><option value="sma">SMA</option></select>
+   <label for="len9">Đường 9 – độ dài</label><input id="len9" type="number" min="2" value="9">
+   <label for="len45">Đường 45 (WMA) – độ dài</label><input id="len45" type="number" min="2" value="45">
+   <label for="showMk">Hiện mốc giá RSI trên khung giá</label><span class="ck"><input id="showMk" type="checkbox" checked></span>
+  </div>
+  <h3>6 trạng thái</h3>
+  <div class="set">
+   <label for="confirm">Số nến xác nhận đổi chiều</label><input id="confirm" type="number" min="1" max="10" value="3">
+   <label for="gapMin">Khoảng 9–45 tối thiểu cho "1/2"</label><input id="gapMin" type="number" step="0.5" value="3">
+   <label for="conv1">Co lại khi cắt đường 9 (% lúc xa nhất)</label><input id="conv1" type="number" value="85">
+   <label for="conv2">Co lại rõ (% lúc xa nhất)</label><input id="conv2" type="number" value="60">
+   <label for="fallback">Luật dự phòng theo độ dài nhịp</label><span class="ck"><input id="fallback" type="checkbox" checked></span>
+   <label for="typDefault">Độ dài nhịp khi chưa có lịch sử (nến)</label><input id="typDefault" type="number" value="30">
+  </div>
+  <h3>Nến và form</h3>
+  <div class="set">
+   <label for="off2">Neo nến 2D (0 hoặc 1)</label><input id="off2" type="number" min="0" max="1" value="0">
+   <label for="off3">Neo nến 3D (0, 1 hoặc 2)</label><input id="off3" type="number" min="0" max="2" value="1">
+   <label for="pivotK">Nến xác nhận đáy / đỉnh RSI (điểm 1)</label><input id="pivotK" type="number" min="1" max="5" value="2">
+   <label for="onlyValid">Chỉ hiện form khi nhóm lớn cùng chiều</label><span class="ck"><input id="onlyValid" type="checkbox" checked></span>
+   <label for="slLen">SL: cụm nến gần nhất (số nến)</label><input id="slLen" type="number" min="2" value="10">
+  </div>
+  <p class="note">Thay đổi áp dụng ngay và được lưu trong trình duyệt này. Sao lưu tải về một tệp gồm cài đặt và dữ liệu nến; Khôi phục nạp lại tệp đó ở máy khác.</p>
+ </div>
+ <div class="mf"><button id="bDef">Về mặc định</button><button id="bSave">Sao lưu</button><label class="note" for="file2">Khôi phục</label><input type="file" id="file2" accept=".json,.csv,.txt" multiple style="max-width:190px"><span class="sp"></span><button class="on" data-close="mSet">Xong</button></div>
+</div></div>
+
+<div class="modal" id="mBt" role="dialog" aria-label="Backtest"><div class="mbox wide">
+ <div class="mh">Backtest form vào lệnh<span class="note" id="btInfo"></span><button data-close="mBt" aria-label="Đóng">✕</button></div>
+ <div class="mb">
+  <p class="note">H4 vào lệnh khi có form trên H4 và N1 (H12 + D) cùng chiều; H12 khi có form trên H12 và N2 (2D + 3D) cùng chiều. Mỗi dòng chạy riêng, một lệnh một lúc, vào ở giá mở nến sau tín hiệu. Bấm một dòng để xem đường vốn; bấm "Xem trên biểu đồ" để thấy lệnh trên biểu đồ trái.</p>
+  <h3>Thông số</h3>
+  <div class="set">
+   <label for="from">Từ ngày</label><input id="from" type="date" value="2020-01-01">
+   <label for="to">Đến ngày (trống = nay)</label><input id="to" type="date">
+   <label for="pt1">Điểm 1</label><span class="ck"><input id="pt1" type="checkbox" checked></span>
+   <label for="pt2">Điểm 2</label><span class="ck"><input id="pt2" type="checkbox" checked></span>
+   <label for="pt3">Điểm 3</label><span class="ck"><input id="pt3" type="checkbox" checked></span>
+   <label for="needGroup">Cần nhóm lớn cùng chiều</label><span class="ck"><input id="needGroup" type="checkbox" checked></span>
+   <label for="wFilter">Theo W</label><select id="wFilter"><option value="all">Cả thuận và ngược</option><option value="with">Chỉ thuận W</option><option value="against">Chỉ ngược W</option></select>
+   <label for="slBuf">Đệm SL (%)</label><input id="slBuf" type="number" step="0.05" value="0.1">
+   <label for="minRisk">Khoảng SL tối thiểu (%)</label><input id="minRisk" type="number" step="0.05" value="0.2">
+   <label for="tpMode">Cách chốt lời</label><select id="tpMode"><option value="swing">Đỉnh / đáy gần nhất khung vào lệnh</option><option value="fixed">Cố định theo R</option><option value="state">Khi tới Lên xa / Xuống lâu</option></select>
+   <label for="tpMinR">TP tối thiểu (R)</label><input id="tpMinR" type="number" step="0.1" value="1.5">
+   <label for="tpFixR">TP cố định / dự phòng (R)</label><input id="tpFixR" type="number" step="0.1" value="2">
+   <label for="tpLook">Tìm đỉnh / đáy trong (nến)</label><input id="tpLook" type="number" value="200">
+   <label for="tpPivotK">Độ rộng đỉnh / đáy (nến mỗi bên)</label><input id="tpPivotK" type="number" min="1" value="3">
+   <label for="beOn">Dời SL về hòa vốn</label><span class="ck"><input id="beOn" type="checkbox" checked></span>
+   <label for="beR">Hòa vốn khi đạt (R)</label><input id="beR" type="number" step="0.1" value="1">
+   <label for="trailOn">Sau hòa vốn dời SL theo cụm nến</label><span class="ck"><input id="trailOn" type="checkbox" checked></span>
+   <label for="trailLen">Cụm nến dời SL (số nến)</label><input id="trailLen" type="number" min="2" value="5">
+   <label for="fee">Phí mỗi chiều (%)</label><input id="fee" type="number" step="0.01" value="0.05">
+   <label for="riskPct">Rủi ro mỗi lệnh (% vốn)</label><input id="riskPct" type="number" step="0.1" value="2">
+   <label for="maxHold">Giữ lệnh tối đa (nến)</label><input id="maxHold" type="number" value="1000">
+  </div>
+  <div class="row"><button class="on" id="bRun">Chạy backtest</button><button id="bShow" disabled>Xem trên biểu đồ</button><button id="bHide" hidden>Bỏ lệnh khỏi biểu đồ</button></div>
+  <div class="scroll" style="margin-top:12px"><table id="btTable"><thead><tr><th>Dòng</th><th>Lệnh</th><th>Thắng</th><th>R TB</th><th>PF</th><th>Sụt max</th><th>Tổng R</th><th>Thuận W</th><th>R TB thuận</th><th>Ngược W</th><th>R TB ngược</th></tr></thead><tbody></tbody></table></div>
+  <div class="btgrid">
+   <div class="card"><h3 id="eqTitle">Đường vốn</h3><svg id="eq" role="img" aria-label="Đường vốn"></svg></div>
+   <div class="card"><h3>Lệnh gần nhất của dòng chọn</h3><div class="scroll"><table id="trTable"><thead><tr><th>Vào</th><th>Giá</th><th>SL</th><th>TP</th><th>Thoát</th><th>R</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+  <p class="note">Cùng một nến chạm cả SL và TP thì tính chạm SL trước. Kết quả quá khứ không bảo đảm tương lai.</p>
+ </div>
+</div></div>
+
+<script>
+// ===== Lõi tính toán (không phụ thuộc giao diện) =====
+const DAY = 86400000, H4 = 4 * 3600000;
+const TFS = ['M', 'W', '3D', '2D', 'D', 'H12', 'H4'];
+const STATE_NAME = ['', 'Mới lên', 'Lên 1/2', 'Lên xa', 'Mới xuống', 'Xuống 1/2', 'Xuống lâu'];
+
+function ema(src, n) {
+  const out = new Array(src.length).fill(NaN), k = 2 / (n + 1);
+  let prev = NaN, cnt = 0, sum = 0;
+  for (let i = 0; i < src.length; i++) {
+    const x = src[i]; if (!Number.isFinite(x)) continue;
+    if (!Number.isFinite(prev)) { sum += x; cnt++; if (cnt === n) { prev = sum / n; out[i] = prev; } continue; }
+    prev = x * k + prev * (1 - k); out[i] = prev;
+  }
+  return out;
+}
+function sma(src, n) {
+  const out = new Array(src.length).fill(NaN); let sum = 0; const q = [];
+  for (let i = 0; i < src.length; i++) {
+    const x = src[i]; if (!Number.isFinite(x)) continue;
+    q.push(x); sum += x; if (q.length > n) sum -= q.shift();
+    if (q.length === n) out[i] = sum / n;
+  }
+  return out;
+}
+function wma(src, n) {
+  const out = new Array(src.length).fill(NaN), den = n * (n + 1) / 2, q = [];
+  for (let i = 0; i < src.length; i++) {
+    const x = src[i]; if (!Number.isFinite(x)) continue;
+    q.push(x); if (q.length > n) q.shift();
+    if (q.length === n) { let s = 0; for (let j = 0; j < n; j++) s += q[j] * (j + 1); out[i] = s / den; }
+  }
+  return out;
+}
+function rsi(close, n) {
+  const out = new Array(close.length).fill(NaN); let ag = 0, al = 0;
+  for (let i = 1; i < close.length; i++) {
+    const d = close[i] - close[i - 1], g = Math.max(d, 0), l = Math.max(-d, 0);
+    if (i <= n) { ag += g / n; al += l / n; if (i === n) out[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al); continue; }
+    ag = (ag * (n - 1) + g) / n; al = (al * (n - 1) + l) / n;
+    out[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  }
+  return out;
+}
+
+// Giá đóng của nến đang chạy để RSI bằng từng mức (dùng trung bình Wilder tới nến trước)
+function rsiPriceFor(close, n, targets) {
+  const m = close.length - 1; if (m < n + 1) return targets.map(() => NaN);
+  let ag = 0, al = 0;
+  for (let i = 1; i < m; i++) {
+    const d = close[i] - close[i - 1], g = Math.max(d, 0), l = Math.max(-d, 0);
+    if (i <= n) { ag += g / n; al += l / n; continue; }
+    ag = (ag * (n - 1) + g) / n; al = (al * (n - 1) + l) / n;
+  }
+  const c0 = close[m - 1];
+  return targets.map(x => {
+    if (!(x > 0 && x < 100)) return NaN; const k = x / (100 - x);
+    const up = (n - 1) * (k * al - ag); if (up >= 0) return c0 + up;
+    const dn = (n - 1) * ag / k - (n - 1) * al; return c0 - dn;
+  });
+}
+// Gộp nến 4 giờ thành khung lớn. bars: {t,o,h,l,c}. Trả {t,T,o,h,l,c,closed}.
+function groupBars(bars, keyFn, endFn, now) {
+  const out = []; let cur = null, key = null;
+  for (const b of bars) {
+    const k = keyFn(b.t);
+    if (k !== key) { if (cur) out.push(cur); key = k; cur = { t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0, k }; continue; }
+    if (b.h > cur.h) cur.h = b.h; if (b.l < cur.l) cur.l = b.l; cur.c = b.c; cur.v += b.v || 0;
+  }
+  if (cur) out.push(cur);
+  for (const g of out) { g.T = endFn(g.k, g.t) - 1; g.closed = g.T < now; g.t = startOf(g.k, keyFn, g.t); delete g.k; }
+  return out;
+}
+function startOf(k, keyFn, t) { return t; } // giữ giờ mở của nến 4h đầu (đủ dùng để vẽ)
+function monthKey(t) { const d = new Date(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+function buildFrames(h4, opt, now) {
+  const o2 = opt.off2 | 0, o3 = opt.off3 | 0;
+  const day = t => Math.floor(t / DAY);
+  const F = {};
+  F.H4 = h4.map(b => ({ t: b.t, T: b.t + H4 - 1, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0, closed: b.t + H4 - 1 < now }));
+  F.H12 = groupBars(h4, t => Math.floor(t / (DAY / 2)), k => (k + 1) * DAY / 2, now);
+  F.D = groupBars(h4, day, k => (k + 1) * DAY, now);
+  F['2D'] = groupBars(h4, t => Math.floor((day(t) - o2) / 2), k => (k * 2 + o2 + 2) * DAY, now);
+  F['3D'] = groupBars(h4, t => Math.floor((day(t) - o3) / 3), k => (k * 3 + o3 + 3) * DAY, now);
+  // Tuần bắt đầu thứ Hai 00:00 UTC (ngày epoch 4 là thứ Hai)
+  F.W = groupBars(h4, t => Math.floor((day(t) - 4) / 7), k => (k * 7 + 4 + 7) * DAY, now);
+  F.M = groupBars(h4, monthKey, k => Date.UTC(Math.floor(k / 12), k % 12 + 1, 1), now);
+  return F;
+}
+
+// Chỉ báo + chiều + 6 trạng thái cho một khung. Mọi giá trị ở nến i chỉ dùng dữ liệu tới nến i.
+function analyze(bars, p) {
+  const c = bars.map(b => b.c);
+  const R = rsi(c, p.rsiLen), E = p.line9Type === 'sma' ? sma(R, p.len9) : ema(R, p.len9), W = wma(R, p.len45);
+  const n = bars.length;
+  const side = new Array(n).fill(0), state = new Array(n).fill(0), ting = new Array(n).fill(false), cyc = new Array(n).fill(-1);
+  let s = 0, run = 0, runSide = 0, st = 0, cs = -1, peak = 0, tingDone = false;
+  const lens = { 1: [], '-1': [] };
+  for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(W[i]) || !Number.isFinite(E[i])) continue;
+    const raw = R[i] > W[i] ? 1 : R[i] < W[i] ? -1 : (runSide || 1);
+    if (raw === runSide) run++; else { runSide = raw; run = 1; }
+    let flip = false;
+    if (s === 0) { s = raw; cs = i; flip = true; }
+    else if (raw !== s && run >= p.confirm) { if (cs >= 0) lens[s].push(i - run + 1 - cs); s = raw; cs = i - run + 1; flip = true; }
+    if (flip) { st = s > 0 ? 1 : 4; peak = 0; tingDone = false; }
+    const g = s > 0 ? E[i] - W[i] : W[i] - E[i];
+    if (g > peak) peak = g;
+    const L = lens[s].slice(-6).sort((a, b) => a - b), typ = L.length ? L[L.length >> 1] : p.typDefault;
+    const len = i - cs + 1;
+    const spread = s > 0 ? (R[i] > E[i] && E[i] > W[i]) : (R[i] < E[i] && E[i] < W[i]);
+    const crossBack = i > 0 && (s > 0 ? (R[i] < E[i] && R[i - 1] >= E[i - 1]) : (R[i] > E[i] && R[i - 1] <= E[i - 1]));
+    const base = s > 0 ? 0 : 3;
+    let k = st - base;
+    if (k === 1 && (spread && g >= p.gapMin || (p.fallback && spread && len >= typ / 3))) k = 2;
+    if (k === 2 && ((crossBack && g < p.conv1 * peak) || g < p.conv2 * peak)) k = 3;
+    if (k < 3 && p.fallback && len > 1.1 * typ) k = 3;
+    st = base + k;
+    if (s < 0 && !tingDone && crossBack && (st === 5 || st === 6)) { ting[i] = true; tingDone = true; }
+    side[i] = s; state[i] = st; cyc[i] = cs;
+  }
+  return { R, E, W, side, state, ting, cyc };
+}
+
+// Form vào lệnh trên khung nhỏ. Trả mảng sự kiện {i, dir, pt}.
+function forms(A, p) {
+  const { R, E, W } = A, n = R.length, ev = [], k = p.pivotK;
+  for (const dir of [1, -1]) {
+    let active = false, p1 = false, p2 = false;
+    for (let i = 1; i < n; i++) {
+      if (!Number.isFinite(W[i - 1]) || !Number.isFinite(E[i - 1])) continue;
+      const lo = Math.min(E[i], W[i]), hi = Math.max(E[i], W[i]), lo1 = Math.min(E[i - 1], W[i - 1]), hi1 = Math.max(E[i - 1], W[i - 1]);
+      // quy đổi sang chiều mua: x = dir*R, "dưới cả hai" = x < min(dir*lines)
+      const x = dir * R[i], x1 = dir * R[i - 1];
+      const a = dir > 0 ? lo : -hi, b = dir > 0 ? hi : -lo, a1 = dir > 0 ? lo1 : -hi1, b1 = dir > 0 ? hi1 : -lo1;
+      if (x < a && !(x1 < a1)) { active = true; p1 = false; p2 = false; } // vừa xuống dưới cả hai đường: form mới
+      if (!active) continue;
+      // Điểm 1: đáy RSI (đỉnh với form bán) xác nhận sau k nến, khi còn dưới cả hai đường
+      if (!p1 && i >= 2 * k) {
+        const j = i - k; let isPiv = true;
+        for (let m = i - 2 * k; m <= i; m++) if (m !== j && dir * R[m] <= dir * R[j]) { isPiv = false; break; }
+        const aj = dir > 0 ? Math.min(E[j], W[j]) : -Math.max(E[j], W[j]);
+        if (isPiv && dir * R[j] < aj) { p1 = true; ev.push({ i, dir, pt: 1 }); }
+      }
+      // Điểm 2: cắt lên vào khoảng giữa hai đường
+      if (!p2 && x1 < a1 && x >= a) {
+        if (!p1) { p1 = true; ev.push({ i, dir, pt: 1 }); }
+        p2 = true; ev.push({ i, dir, pt: 2 });
+      }
+      // Điểm 3: vượt lên trên cả hai đường
+      if (p2 && x1 <= b1 && x > b) { ev.push({ i, dir, pt: 3 }); active = false; }
+    }
+  }
+  ev.sort((u, v) => u.i - v.i || u.pt - v.pt);
+  return ev;
+}
+
+// Với mỗi nến khung nhỏ, chỉ số nến khung lớn ĐÃ ĐÓNG gần nhất (T lớn <= T nhỏ)
+function alignClosed(small, big) {
+  const idx = new Array(small.length).fill(-1); let j = -1;
+  for (let i = 0; i < small.length; i++) { while (j + 1 < big.length && big[j + 1].T <= small[i].T) j++; idx[i] = j; }
+  return idx;
+}
+function groupDir(a, b) { return a === b ? a : 0; }
+
+function pivots(bars, k) {
+  const hi = [], lo = [];
+  for (let i = k; i < bars.length - k; i++) {
+    let H = true, Lw = true;
+    for (let m = i - k; m <= i + k; m++) { if (m === i) continue; if (bars[m].h >= bars[i].h) H = false; if (bars[m].l <= bars[i].l) Lw = false; }
+    if (H) hi.push({ i, c: i + k, p: bars[i].h }); if (Lw) lo.push({ i, c: i + k, p: bars[i].l });
+  }
+  return { hi, lo };
+}
+function clusterSL(bars, i, L, dir, buf) {
+  let x = dir > 0 ? Infinity : -Infinity;
+  for (let m = Math.max(0, i - L + 1); m <= i; m++) x = dir > 0 ? Math.min(x, bars[m].l) : Math.max(x, bars[m].h);
+  return dir > 0 ? x * (1 - buf) : x * (1 + buf);
+}
+
+// ===== Backtest =====
+function backtest(F, AN, p) {
+  const out = [];
+  const plan = [['H4', 'H12', 'D'], ['H12', '2D', '3D']]; // khung vào lệnh, nhóm lớn
+  for (const [tf, g1, g2] of plan) {
+    const bars = F[tf].filter(b => b.closed), A = AN[tf], n = bars.length;
+    const big = [g1, g2, 'W'].map(x => ({ x, ix: alignClosed(bars, F[x]), side: AN[x].side }));
+    const ev = forms(A, p);
+    const pv = pivots(bars, p.tpPivotK);
+    const t0 = p.from, t1 = p.to;
+    const busy = {}; // khóa: chiều|điểm -> chỉ số nến thoát
+    for (const e of ev) {
+      if (e.i >= n - 1) continue;
+      const b = bars[e.i]; if (b.T < t0 || b.T > t1) continue;
+      if (!p.points.includes(e.pt)) continue;
+      const sd = big.map(o => o.ix[e.i] >= 0 ? o.side[o.ix[e.i]] : 0);
+      const gd = groupDir(sd[0], sd[1]);
+      if (p.needGroup && gd !== e.dir) continue;
+      const wDir = sd[2], withW = wDir === e.dir;
+      if (p.wFilter === 'with' && !withW) continue;
+      if (p.wFilter === 'against' && withW) continue;
+      const key = e.dir + '|' + e.pt;
+      if (busy[key] !== undefined && busy[key] >= e.i + 1) continue;
+      const tr = simulate(bars, A, pv, e, p);
+      if (!tr) continue;
+      busy[key] = tr.xi;
+      out.push(Object.assign(tr, { tf, pt: e.pt, dir: e.dir, withW, gd, sig: b.T }));
+    }
+  }
+  out.sort((a, b) => a.xt - b.xt);
+  return out;
+}
+function simulate(bars, A, pv, e, p) {
+  const dir = e.dir, ei = e.i + 1, entry = bars[ei].o;
+  let sl = clusterSL(bars, e.i, p.slLen, dir, p.slBuf);
+  const risk = dir * (entry - sl);
+  if (!(risk > entry * p.minRisk)) return null;
+  let tp = null, tpKind = p.tpMode;
+  if (p.tpMode === 'swing') {
+    const lst = dir > 0 ? pv.hi : pv.lo; let best = null;
+    for (let m = lst.length - 1; m >= 0; m--) {
+      const q = lst[m]; if (q.c > e.i) continue; if (q.i < e.i - p.tpLook) break;
+      if (dir * (q.p - entry) >= p.tpMinR * risk && (best === null || dir * (q.p - best) < 0)) best = q.p;
+    }
+    if (best === null) { tp = entry + dir * p.tpFixR * risk; tpKind = 'fixed'; } else tp = best;
+  } else if (p.tpMode === 'fixed') tp = entry + dir * p.tpFixR * risk;
+  let be = false, xi = -1, xp = NaN, why = '';
+  for (let j = ei; j < bars.length; j++) {
+    const b = bars[j];
+    const adverse = dir > 0 ? b.l <= sl : b.h >= sl;
+    if (adverse) { xi = j; xp = dir > 0 ? Math.min(b.o, sl) : Math.max(b.o, sl); why = be ? (dir * (xp - entry) > 0 ? 'Dời SL' : 'Hòa vốn') : 'SL'; break; }
+    if (tp !== null) {
+      const hit = dir > 0 ? b.h >= tp : b.l <= tp;
+      if (hit) { xi = j; xp = dir > 0 ? Math.max(b.o, tp) : Math.min(b.o, tp); why = 'TP'; break; }
+    } else {
+      const st = A.state[j], sd = A.side[j];
+      if ((dir > 0 && (st === 3 || sd < 0)) || (dir < 0 && (st === 6 || sd > 0))) { xi = j; xp = b.c; why = st === 3 || st === 6 ? 'Trạng thái xa' : 'Đổi chiều'; break; }
+    }
+    // cập nhật cho nến sau
+    if (p.beOn && !be && dir * ((dir > 0 ? b.h : b.l) - entry) >= p.beR * risk) { be = true; sl = dir > 0 ? Math.max(sl, entry) : Math.min(sl, entry); }
+    if (be && p.trailOn) { const ns = clusterSL(bars, j, p.trailLen, dir, p.slBuf); sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns); }
+    if (j - ei > p.maxHold) { xi = j; xp = b.c; why = 'Quá lâu'; break; }
+  }
+  if (xi < 0) return null; // lệnh còn mở tới nay
+  const fee = (entry + xp) * p.fee / risk;
+  const r = dir * (xp - entry) / risk - fee;
+  return { ei, xi, et: bars[ei].t, xt: bars[xi].T, entry, sl0: entry - dir * risk, tp, tpKind, exit: xp, r, why };
+}
+function stats(trs, riskPct) {
+  const n = trs.length; if (!n) return { n: 0 };
+  let w = 0, sp = 0, sn = 0, sum = 0, eq = 1, pk = 1, dd = 0; const curve = [];
+  for (const t of trs) {
+    if (t.r > 0) { w++; sp += t.r; } else sn -= t.r;
+    sum += t.r; eq *= 1 + riskPct * t.r; if (eq > pk) pk = eq; dd = Math.max(dd, 1 - eq / pk); curve.push([t.xt, eq]);
+  }
+  return { n, win: w / n, avg: sum / n, sum, pf: sn > 0 ? sp / sn : Infinity, dd, ret: eq - 1, curve };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { rsiPriceFor, ema, sma, wma, rsi, buildFrames, analyze, forms, alignClosed, backtest, stats, pivots, TFS, STATE_NAME, DAY, H4 };
+
+</script>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const NUM = ['rsiLen','len9','len45','confirm','gapMin','conv1','conv2','typDefault','off2','off3','pivotK','slLen','slBuf','minRisk','tpMinR','tpFixR','tpLook','tpPivotK','beR','trailLen','fee','riskPct','maxHold','cap','capRisk'];
+const CK = ['fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol'];
+const SEL = ['line9Type','wFilter','tpMode','from','to','mkt','sym'];
+const DEF = {}; for (const i of NUM.concat(SEL)) DEF[i] = $(i).value; for (const i of CK) DEF[i] = $(i).checked;
+let ui = { theme: 'dark', split: true, tfL: 'H4', tfR: 'D', pos: null };
+try { const s = JSON.parse(LS('nhipSet') || '{}'); for (const k in s.f || {}) { const e = $(k); if (!e) continue; if (e.type === 'checkbox') e.checked = s.f[k]; else e.value = s.f[k]; } Object.assign(ui, s.ui || {}); } catch (e) {}
+function saveSet() { const f = {}; for (const i of NUM.concat(SEL)) f[i] = $(i).value; for (const i of CK) f[i] = $(i).checked; LS('nhipSet', JSON.stringify({ f, ui })); }
+function params() {
+  const n = i => +$(i).value;
+  const d = (v, end) => { if (!v) return end ? Infinity : 0; const [y, m, dd] = v.split('-').map(Number); return Date.UTC(y, m - 1, dd) + (end ? DAY - 1 : 0); };
+  return { rsiLen: n('rsiLen'), len9: n('len9'), len45: n('len45'), line9Type: $('line9Type').value, confirm: n('confirm'), gapMin: n('gapMin'),
+    conv1: n('conv1') / 100, conv2: n('conv2') / 100, fallback: $('fallback').checked, typDefault: n('typDefault'), off2: n('off2'), off3: n('off3'), pivotK: n('pivotK'),
+    points: [1, 2, 3].filter(k => $('pt' + k).checked), needGroup: $('needGroup').checked, wFilter: $('wFilter').value,
+    slLen: n('slLen'), slBuf: n('slBuf') / 100, minRisk: n('minRisk') / 100, tpMode: $('tpMode').value, tpMinR: n('tpMinR'), tpFixR: n('tpFixR'), tpLook: n('tpLook'), tpPivotK: n('tpPivotK'),
+    beOn: $('beOn').checked, beR: n('beR'), trailOn: $('trailOn').checked, trailLen: n('trailLen'), fee: n('fee') / 100, riskPct: n('riskPct') / 100, maxHold: n('maxHold'),
+    from: d($('from').value), to: d($('to').value, true) };
+}
+const fx = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+const px = x => Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: x < 10 ? 4 : 1, maximumFractionDigits: x < 10 ? 4 : 1 }) : '–';
+const fmtD = t => new Date(t).toLocaleDateString('vi-VN');
+const fmtT = t => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+const STC = ['#787b86', '#4caf50', '#1b8a3c', '#a5d6a7', '#ff8a80', '#e53935', '#9e2a2b'];
+
+// ---------- giao diện chung ----------
+function applyTheme() { document.documentElement.dataset.ui = ui.theme; $('bTheme').textContent = ui.theme === 'dark' ? '☀' : '☾'; }
+applyTheme();
+$('tfs').innerHTML = TFS.map(t => '<button data-tf="' + t + '">' + t + '</button>').join('');
+function markTf() { for (const b of $('tfs').children) b.setAttribute('aria-pressed', b.dataset.tf === ui.tfL); }
+markTf();
+$('tfs').onclick = e => { const b = e.target.closest('button'); if (!b) return; ui.tfL = b.dataset.tf; markTf(); saveSet(); P.L.tf = ui.tfL; P.L.trades = null; drawPane(P.L); updVon(); };
+function setSplit() { $('main').classList.toggle('one', !ui.split); $('bSplit').classList.toggle('on', ui.split); setTimeout(resizeAll, 30); }
+$('bSplit').onclick = () => { ui.split = !ui.split; saveSet(); setSplit(); if (ui.split) drawPane(P.R); };
+$('bTheme').onclick = () => { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; saveSet(); applyTheme(); for (const p of [P.L, P.R]) { mkChart(p); drawPane(p); } };
+for (const id of ['showForm', 'showTing', 'showVol', 'onlyValid', 'showMk']) $(id).addEventListener('change', () => { saveSet(); drawPane(P.L); drawPane(P.R); });
+// bảng nổi
+function openFloat(t) { $('float').classList.add('open'); for (const b of $('ftabs').children) b.setAttribute('aria-pressed', b.dataset.t === t); for (const d of document.querySelectorAll('[data-p]')) d.hidden = d.dataset.p !== t; for (const [id, k] of [['bVon', 'von'], ['bTf', 'tf'], ['bNote', 'note']]) $(id).classList.toggle('on', k === t); }
+function closeFloat() { $('float').classList.remove('open'); for (const id of ['bVon', 'bTf', 'bNote']) $(id).classList.remove('on'); }
+const tog = t => () => { const open = $('float').classList.contains('open') && $('ftabs').querySelector('[aria-pressed=true]')?.dataset.t === t; open ? closeFloat() : openFloat(t); };
+$('bVon').onclick = tog('von'); $('bTf').onclick = tog('tf'); $('bNote').onclick = tog('note');
+$('ftabs').onclick = e => { const b = e.target.closest('button'); if (b) openFloat(b.dataset.t); };
+$('fClose').onclick = closeFloat;
+{ let sx, sy, ox, oy, drag = false; const f = $('float');
+  if (ui.pos) { f.style.left = ui.pos[0] + 'px'; f.style.top = ui.pos[1] + 'px'; }
+  $('fh').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = true; sx = e.clientX; sy = e.clientY; ox = f.offsetLeft; oy = f.offsetTop; $('fh').setPointerCapture(e.pointerId); });
+  $('fh').addEventListener('pointermove', e => { if (!drag) return; const x = Math.max(0, Math.min(innerWidth - 60, ox + e.clientX - sx)), y = Math.max(0, Math.min(innerHeight - 40, oy + e.clientY - sy)); f.style.left = x + 'px'; f.style.top = y + 'px'; });
+  $('fh').addEventListener('pointerup', () => { if (!drag) return; drag = false; ui.pos = [f.offsetLeft, f.offsetTop]; saveSet(); }); }
+$('stList').innerHTML = [1, 2, 3, 4, 5, 6].map(s => '<li><span class="sw" style="background:' + STC[s] + '"></span>' + s + ' · ' + STATE_NAME[s] + ['', ': RSI vừa cắt lên đường 45', ': khoảng 40–50% nhịp lên', ': khoảng 70–90% nhịp lên', ': RSI vừa cắt xuống đường 45', ': khoảng 40–50% nhịp xuống', ': gần cuối nhịp xuống'][s] + '</li>').join('');
+// hộp thoại
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => $(b.dataset.close).classList.remove('open');
+for (const m of ['mSet', 'mBt']) $(m).addEventListener('click', e => { if (e.target === $(m)) $(m).classList.remove('open'); });
+$('bSet').onclick = () => $('mSet').classList.add('open');
+$('bBt').onclick = () => $('mBt').classList.add('open');
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('mSet').classList.remove('open'); $('mBt').classList.remove('open'); picking = false; } });
+
+// ---------- dữ liệu ----------
+let h4 = [], demo = false, F = null, AN = null, FV = {}, live = false, ws = null, wsTimer = null;
+const mkt = () => $('mkt').value;
+const sym = () => ($('sym').value || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+const cacheKey = () => 'nhipData:' + mkt() + ':' + sym();
+function conn(txt, cls) { $('conn').className = cls || ''; $('conn').lastElementChild.textContent = txt; }
+const HOSTS = { spot: ['https://api.binance.com/api/v3/klines', 'https://data-api.binance.vision/api/v3/klines'], fut: ['https://fapi.binance.com/fapi/v1/klines'] };
+async function fetchKlines(start, onProg) {
+  let err = null;
+  for (const url of HOSTS[mkt()]) {
+    try {
+      const out = []; let t = start;
+      for (;;) {
+        const r = await fetch(url + '?symbol=' + sym() + '&interval=4h&limit=1000&startTime=' + t);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const a = await r.json(); if (!Array.isArray(a)) throw new Error('dữ liệu lạ');
+        for (const k of a) out.push({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] });
+        onProg && onProg(out.length);
+        if (a.length < 1000) break;
+        t = +a[a.length - 1][0] + 1;
+      }
+      return out;
+    } catch (e) { err = e; }
+  }
+  throw err;
+}
+function merge(a, b) { const m = new Map(); for (const x of a) m.set(x.t, x); for (const x of b) m.set(x.t, x); return [...m.values()].sort((u, v) => u.t - v.t); }
+function cacheSave() { if (!demo) LS(cacheKey(), JSON.stringify(h4.map(b => [b.t, b.o, b.h, b.l, b.c, +(b.v || 0).toFixed(2)]))); }
+function cacheLoad() { try { return JSON.parse(LS(cacheKey()) || '[]').map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] || 0 })); } catch (e) { return []; } }
+async function load() {
+  demo = false; showDemo(false); stopWs();
+  h4 = cacheLoad();
+  if (h4.length) { conn('Dữ liệu đã lưu, đang lấy phần mới…'); recompute(); }
+  else conn('Đang lấy nến 4 giờ ' + sym() + ' từ 2017…');
+  try {
+    const nw = await fetchKlines(h4.length ? h4[h4.length - 1].t : Date.UTC(2017, 0, 1), n => conn('Đang lấy nến 4 giờ: ' + (h4.length + n) + ' nến…'));
+    if (!nw.length && !h4.length) throw new Error('không có nến');
+    h4 = merge(h4, nw); cacheSave(); live = true; $('overlay').style.display = 'none';
+    recompute(); startWs();
+  } catch (e) {
+    live = false;
+    if (h4.length) conn('Không lấy được phần mới (' + e.message + '). Dữ liệu tới ' + fmtT(h4[h4.length - 1].t + H4), 'bad');
+    else { conn('Không lấy được dữ liệu Binance ở đây', 'bad'); $('overlay').style.display = 'grid'; }
+  }
+}
+function stopWs() { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } clearTimeout(wsTimer); }
+let pend = null, thr = null;
+function startWs() {
+  stopWs();
+  const url = (mkt() === 'fut' ? 'wss://fstream.binance.com/ws/' : 'wss://stream.binance.com:9443/ws/') + sym().toLowerCase() + '@kline_4h';
+  try { ws = new WebSocket(url); } catch (e) { conn('Cập nhật mỗi phút (không mở được WebSocket)', 'ok'); poll(); return; }
+  ws.onopen = () => conn('Thời gian thực (WebSocket)', 'ok');
+  ws.onmessage = m => { try { const k = JSON.parse(m.data).k; if (!k) return; pend = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v }; if (!thr) thr = setTimeout(flush, 1500); } catch (e) {} };
+  ws.onclose = () => { conn('Mất kết nối, đang nối lại…', 'bad'); wsTimer = setTimeout(startWs, 5000); };
+}
+function flush() { thr = null; if (!pend || demo) return; const b = pend; pend = null; const last = h4[h4.length - 1]; const newBar = !last || b.t > last.t; h4 = merge(h4, [b]); if (newBar) { cacheSave(); recompute(); } else recompute(true); }
+function poll() { setInterval(async () => { if (!live || demo || document.hidden) return; try { h4 = merge(h4, await fetchKlines(h4[h4.length - 1].t)); cacheSave(); recompute(true); } catch (e) {} }, 60000); }
+function showDemo(v) { for (const e of document.querySelectorAll('.demo')) e.style.display = v ? 'block' : 'none'; }
+function synth() {
+  let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const g = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / Math.sqrt(0.5); };
+  const out = [], t1 = Date.now(); let p = 4000, mu = 0, left = 0;
+  for (let t = Date.UTC(2017, 7, 17); t < t1; t += H4) {
+    if (left-- <= 0) { mu = (rnd() - 0.5) * 0.006; left = 100 + rnd() * 600; }
+    const o = p, c = o * Math.exp(mu - 0.002 * Math.log(o / 30000) + 0.012 * g());
+    out.push({ t, o, h: Math.max(o, c) * (1 + Math.abs(g()) * 0.004), l: Math.min(o, c) * (1 - Math.abs(g()) * 0.004), c, v: 500 + rnd() * 2000 }); p = c;
+  }
+  return out;
+}
+function useDemo() { stopWs(); demo = true; live = false; h4 = synth(); showDemo(true); $('overlay').style.display = 'none'; conn('Dữ liệu giả lập, không phải giá thật', 'bad'); recompute(); }
+async function readFiles(files) {
+  let all = [];
+  for (const f of files) {
+    const txt = await f.text(); let rows = [];
+    try {
+      const j = JSON.parse(txt);
+      if (j && Array.isArray(j.bars)) { rows = j.bars.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] || 0 }));
+        if (j.symbol) $('sym').value = String(j.symbol).replace(/[^A-Za-z0-9]/g, ''); if (j.market === 'spot' || j.market === 'fut') $('mkt').value = j.market;
+        if (j.settings) { for (const k in j.settings) { const e = $(k); if (!e || e.type === 'file') continue; if (e.type === 'checkbox') e.checked = !!j.settings[k]; else e.value = String(j.settings[k]); } } }
+      else if (Array.isArray(j)) rows = j.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] || 0 }));
+    } catch (e) {
+      for (const line of txt.split(/\r?\n/)) { const k = line.split(','); if (k.length < 5 || !/^\d/.test(k[0])) continue; rows.push({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] || 0 }); }
+    }
+    for (const r of rows) if (r.t > 1e14) r.t = Math.floor(r.t / 1000);
+    all = all.concat(rows.filter(r => [r.t, r.o, r.h, r.l, r.c].every(Number.isFinite) && r.t % H4 === 0));
+  }
+  if (!all.length) { conn('Tệp không có nến 4 giờ đọc được', 'bad'); return; }
+  stopWs(); demo = false; showDemo(false); h4 = merge(cacheLoad(), all); cacheSave(); saveSet(); $('overlay').style.display = 'none';
+  conn('Dữ liệu từ tệp, tới ' + fmtT(h4[h4.length - 1].t + H4)); recompute();
+}
+$('file').onchange = e => readFiles(e.target.files); $('file2').onchange = e => { readFiles(e.target.files); $('mSet').classList.remove('open'); };
+$('bDemo').onclick = useDemo; $('bRetry').onclick = load;
+$('sym').addEventListener('change', () => { saveSet(); load(); }); $('mkt').addEventListener('change', () => { saveSet(); load(); });
+if (window.claude) { $('bSave').disabled = true; $('bSave').title = 'Trong Claude không tải tệp về được; dùng bản HTML trên máy tính.'; }
+$('bSave').onclick = () => {
+  const f = {}; for (const i of NUM.concat(SEL)) f[i] = $(i).value; for (const i of CK) f[i] = $(i).checked;
+  const blob = new Blob([JSON.stringify({ app: 'nhip-rsi', market: mkt(), symbol: sym(), interval: '4h', settings: f, bars: demo ? [] : h4.map(b => [b.t, b.o, b.h, b.l, b.c, +(b.v || 0).toFixed(2)]) })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nhip-rsi-' + sym() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+};
+$('bDef').onclick = () => { for (const i in DEF) { if (i === 'sym' || i === 'mkt') continue; const e = $(i); if (e.type === 'checkbox') e.checked = DEF[i]; else e.value = DEF[i]; } saveSet(); recompute(); };
+for (const i of ['rsiLen', 'len9', 'len45', 'line9Type', 'confirm', 'gapMin', 'conv1', 'conv2', 'typDefault', 'fallback', 'off2', 'off3', 'pivotK', 'slLen']) $(i).addEventListener('change', () => { saveSet(); recompute(); });
+
+// ---------- tính ----------
+function recompute(tick) {
+  if (!h4.length) return;
+  const p = params();
+  F = buildFrames(h4, p, Date.now()); AN = {};
+  for (const tf of TFS) { FV[tf] = F[tf].filter(b => b.closed); AN[tf] = analyze(FV[tf], p); }
+  const last = h4[h4.length - 1], dOpen = F.D[F.D.length - 1].o;
+  $('price').textContent = px(last.c); const ch = (last.c / dOpen - 1) * 100;
+  $('chg').textContent = (ch >= 0 ? '+' : '') + fx(ch) + '% từ 7h'; $('chg').className = ch >= 0 ? 'u' : 'd'; $('chg').title = 'So với giá mở nến ngày (7 giờ sáng Việt Nam): ' + px(dOpen);
+  document.title = px(last.c) + ' · ' + sym() + ' · Nhịp RSI';
+  drawPane(P.L, tick); if (ui.split) drawPane(P.R, tick);
+  drawTable(); updVon();
+}
+function drawTable() {
+  $('tfTable').tBodies[0].innerHTML = TFS.map(tf => {
+    const A = AN[tf], n = FV[tf].length - 1; if (n < 0) return '';
+    const st = A.state[n], since = A.cyc[n] >= 0 ? n - A.cyc[n] + 1 : '';
+    return '<tr><td><b>' + tf + '</b></td><td>' + (st ? '<span class="badge" style="margin:0;background:' + STC[st] + '">' + st + ' · ' + STATE_NAME[st] + '</span>' : '–') + '</td><td>' + fx(A.R[n]) + '</td><td>' + fx(A.E[n]) + '</td><td>' + fx(A.W[n]) + '</td><td>' + since + '</td></tr>';
+  }).join('');
+  const sd = tf => { const n = FV[tf].length - 1; return n >= 0 ? AN[tf].side[n] : 0; }, g = (a, b) => a === b ? a : 0;
+  const lab = x => '<b class="' + (x > 0 ? 'u' : x < 0 ? 'd' : 'z') + '">' + (x > 0 ? 'Lên' : x < 0 ? 'Xuống' : 'Chưa đồng thuận') + '</b>';
+  const n1 = g(sd('H12'), sd('D')), n2 = g(sd('2D'), sd('3D')), w = sd('W'), p = params(), last = [];
+  for (const [tf, gd] of [['H4', n1], ['H12', n2]]) {
+    const n = FV[tf].length, e = forms(AN[tf], p).filter(x => x.i >= n - 12).pop();
+    if (!e) { last.push('<li>' + tf + ': chưa có điểm form trong 12 nến gần nhất.</li>'); continue; }
+    last.push('<li>' + tf + ': điểm ' + e.pt + ' ' + (e.dir > 0 ? 'mua' : 'bán') + ' lúc ' + fmtT(FV[tf][e.i].T + 1) + ' · ' + (gd === e.dir ? '<b class="' + (e.dir > 0 ? 'u' : 'd') + '">nhóm lớn cùng chiều</b>' : '<span class="z">nhóm lớn chưa cùng chiều</span>') + ' · ' + (w === e.dir ? 'thuận W' : 'ngược W') + '</li>');
+  }
+  $('groups').innerHTML = '<div class="card"><h3>Nhóm khung</h3>N1 (H12 + D): ' + lab(n1) + '<br>N2 (2D + 3D): ' + lab(n2) + '<br>W (mốc): ' + lab(w) + '<br>M (bối cảnh): ' + lab(sd('M')) + '</div><div class="card"><h3>Điểm form gần nhất</h3><ul style="margin:0;padding-left:18px">' + last.join('') + '</ul></div>';
+}
+
+// ---------- biểu đồ ----------
+const tz = -new Date().getTimezoneOffset() * 60, tt = t => Math.floor(t / 1000) + tz;
+const P = { L: { id: 'L', tf: ui.tfL }, R: { id: 'R', tf: ui.tfR } };
+function col() { const d = ui.theme === 'dark'; return { bg: d ? '#10131c' : '#ffffff', txt: d ? '#b2b5be' : '#131722', grid: d ? '#1c2130' : '#f0f3fa', bord: d ? '#2a3042' : '#e0e3eb', rsi: d ? '#e8eaf0' : '#131722', wm: d ? 'rgba(178,181,190,.08)' : 'rgba(19,23,34,.06)', lvl: d ? '#434a5e' : '#b8bfd0' }; }
+function mkChart(p) {
+  if (!window.LightweightCharts) return;
+  const el = $('ch' + p.id), c = col();
+  if (p.chart) p.chart.remove();
+  const ch = p.chart = LightweightCharts.createChart(el, { width: el.clientWidth || 300, height: el.clientHeight || 300,
+    layout: { background: { type: 'solid', color: c.bg }, textColor: c.txt, fontFamily: 'Inter, sans-serif', fontSize: 11 },
+    grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } }, rightPriceScale: { borderColor: c.bord, minimumWidth: 72 },
+    timeScale: { timeVisible: true, borderColor: c.bord, rightOffset: 6 }, crosshair: { mode: 0 },
+    watermark: { visible: true, text: '', color: c.wm, fontSize: 30, horzAlign: 'center', vertAlign: 'center' },
+    localization: { priceFormatter: v => Math.abs(v) >= 10 ? v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : v.toFixed(Math.abs(v) >= 1 ? 2 : 4) } });
+  p.sC = ch.addCandlestickSeries({ upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false });
+  ch.priceScale('right').applyOptions({ scaleMargins: { top: 0.06, bottom: 0.41 } });
+  p.sV = ch.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+  ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.5, bottom: 0.4 }, visible: false });
+  const ln = (cl, w) => ch.addLineSeries({ priceScaleId: 'rsi', color: cl, lineWidth: w, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
+  p.sW = ln('#f23645', 2); p.sE = ln('#f7a600', 1); p.sR = ln(c.rsi, 2);
+  ch.priceScale('rsi').applyOptions({ scaleMargins: { top: 0.64, bottom: 0.045 }, borderColor: c.bord });
+  for (const [v, cl, st] of [[80, c.lvl, 1], [70, '#26a69a', 1], [50, c.lvl, 1], [30, '#ef5350', 1], [20, c.lvl, 1]]) p.sR.createPriceLine({ price: v, color: cl, lineWidth: 1, lineStyle: st, axisLabelVisible: false });
+  p.sS = ch.addHistogramSeries({ priceScaleId: 'st', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+  ch.priceScale('st').applyOptions({ scaleMargins: { top: 0.968, bottom: 0 }, visible: false });
+  p.mk = []; p.full = null;
+  ch.subscribeCrosshairMove(prm => legend(p, prm && prm.time ? p.ix.get(prm.time) : undefined));
+  ch.subscribeClick(prm => { if (p.id === 'L' && picking && prm.point) pickSL(p.sC.coordinateToPrice(prm.point.y)); });
+}
+function resizeAll() { for (const p of [P.L, P.R]) if (p.chart) { const el = $('ch' + p.id); p.chart.resize(el.clientWidth, el.clientHeight); } }
+new ResizeObserver(resizeAll).observe($('main'));
+function legend(p, i) {
+  if (!p.bars) return; const n = p.bars.length; if (i === undefined) i = n - 1; const b = p.bars[i]; if (!b) return; const A = p.full, nv = FV[p.tf].length;
+  const cl = b.c >= b.o ? 'u' : 'd';
+  const sel = p.id === 'R' ? '<select aria-label="Khung biểu đồ phải" id="tfRsel">' + TFS.map(t => '<option' + (t === p.tf ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' : '';
+  $('lp' + p.id).innerHTML = '<b>' + sym() + ' · ' + p.tf + '</b>' + sel + ' <span class="k">O</span> <span class="' + cl + '">' + px(b.o) + '</span> <span class="k">H</span> <span class="' + cl + '">' + px(b.h) + '</span> <span class="k">L</span> <span class="' + cl + '">' + px(b.l) + '</span> <span class="k">C</span> <span class="' + cl + '">' + px(b.c) + '</span>' + (i >= nv ? ' <span class="k">(đang chạy)</span>' : '');
+  const st = i < nv ? AN[p.tf].state[i] : (nv ? AN[p.tf].state[nv - 1] : 0);
+  $('lr' + p.id).innerHTML = '<span class="k">RSI ' + $('rsiLen').value + '</span> <b>' + fx(A.R[i]) + '</b> <span class="k">' + ($('line9Type').value === 'sma' ? 'SMA' : 'EMA') + $('len9').value + '</span> <b style="color:#f7a600">' + fx(A.E[i]) + '</b> <span class="k">WMA' + $('len45').value + '</span> <b style="color:#f23645">' + fx(A.W[i]) + '</b>' + (st ? '<span class="badge" style="background:' + STC[st] + '">' + st + ' · ' + STATE_NAME[st] + '</span>' : '');
+  const s = $('tfRsel'); if (s) s.onchange = () => { ui.tfR = P.R.tf = s.value; saveSet(); drawPane(P.R); };
+}
+function drawPane(p, tick) {
+  if (p.id === 'R' && !ui.split) return;
+  if (!p.chart && window.LightweightCharts) mkChart(p);
+  if (!F) return;
+  const tf = p.tf, bars = F[tf], A = AN[tf], nv = FV[tf].length, prm = params(), c = col();
+  const same = tick && p.bars && p.bars.length === bars.length && p.bars[0].t === bars[0].t;
+  p.bars = bars; p.full = analyze(bars, prm);
+  p.ix = new Map(bars.map((b, i) => [tt(b.t), i]));
+  if (!p.chart) { legend(p); return; }
+  const cd = b => ({ time: tt(b.t), open: b.o, high: b.h, low: b.l, close: b.c });
+  const vd = b => ({ time: tt(b.t), value: $('showVol').checked ? b.v || 0 : 0, color: b.c >= b.o ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' });
+  const pt = (arr, i) => Number.isFinite(arr[i]) ? { time: tt(bars[i].t), value: arr[i] } : { time: tt(bars[i].t) };
+  const sd = (b, i) => ({ time: tt(b.t), value: i < nv && A.state[i] ? 1 : 0, color: i < nv ? STC[A.state[i]] : 'rgba(0,0,0,0)' });
+  if (same) {
+    const i = bars.length - 1; p.sC.update(cd(bars[i])); p.sV.update(vd(bars[i]));
+    p.sR.update(pt(p.full.R, i)); p.sE.update(pt(p.full.E, i)); p.sW.update(pt(p.full.W, i));
+  } else {
+    const vr = p.bars0 === tf + bars[0].t ? p.chart.timeScale().getVisibleLogicalRange() : null;
+    p.sC.setData(bars.map(cd)); p.sV.setData(bars.map(vd));
+    p.sR.setData(bars.map((b, i) => pt(p.full.R, i))); p.sE.setData(bars.map((b, i) => pt(p.full.E, i))); p.sW.setData(bars.map((b, i) => pt(p.full.W, i)));
+    p.sS.setData(bars.map(sd));
+    setMarkers(p);
+    if (vr) p.chart.timeScale().setVisibleLogicalRange(vr); else p.chart.timeScale().setVisibleLogicalRange({ from: bars.length - 150, to: bars.length + 6 });
+    p.bars0 = tf + bars[0].t;
+    p.chart.applyOptions({ watermark: { text: sym() + ' · ' + tf, color: c.wm } });
+  }
+  // mốc giá RSI trên trục giá
+  for (const l of p.lines || []) p.sC.removePriceLine(l); p.lines = [];
+  if ($('showMk').checked) {
+    const i = bars.length - 1, cl = bars.map(b => b.c);
+    const tg = rsiPriceFor(cl, prm.rsiLen, [70, p.full.E[i], p.full.W[i], 30]);
+    [['70', '#26a69a'], ['9', '#f7a600'], ['45', '#f23645'], ['30', '#ef5350']].forEach(([t, k], j) => { if (Number.isFinite(tg[j]) && tg[j] > 0) p.lines.push(p.sC.createPriceLine({ price: tg[j], color: k, lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: t })); });
+  }
+  legend(p);
+}
+function setMarkers(p) {
+  const tf = p.tf, bars = p.bars, A = AN[tf], mk = [], prm = params();
+  if (p.trades) {
+    for (const t of p.trades) {
+      mk.push({ time: tt(bars[t.ei].t), position: t.dir > 0 ? 'belowBar' : 'aboveBar', color: t.dir > 0 ? '#26a69a' : '#ef5350', shape: t.dir > 0 ? 'arrowUp' : 'arrowDown', text: (t.dir > 0 ? 'M' : 'B') + t.pt });
+      mk.push({ time: tt(bars[t.xi].t), position: t.dir > 0 ? 'aboveBar' : 'belowBar', color: t.r > 0 ? '#2962ff' : '#787b86', shape: 'square', text: fx(t.r, 1) + 'R' });
+    }
+  } else {
+    if ($('showForm').checked && (tf === 'H4' || tf === 'H12')) {
+      const big = tf === 'H4' ? ['H12', 'D'] : ['2D', '3D'], ix = big.map(x => alignClosed(FV[tf], FV[x])), only = $('onlyValid').checked;
+      for (const e of forms(A, prm)) {
+        const s1 = ix[0][e.i] >= 0 ? AN[big[0]].side[ix[0][e.i]] : 0, s2 = ix[1][e.i] >= 0 ? AN[big[1]].side[ix[1][e.i]] : 0, ok = s1 === s2 && s1 === e.dir;
+        if (only && !ok) continue;
+        mk.push({ time: tt(bars[e.i].t), position: e.dir > 0 ? 'belowBar' : 'aboveBar', color: ok ? (e.dir > 0 ? '#26a69a' : '#ef5350') : '#787b86', shape: e.dir > 0 ? 'arrowUp' : 'arrowDown', text: String(e.pt) });
+      }
+    }
+    if ($('showTing').checked) A.ting.forEach((x, i) => { if (x) mk.push({ time: tt(bars[i].t), position: 'belowBar', color: '#f7a600', shape: 'circle', text: 'ting' }); });
+  }
+  mk.sort((a, b) => a.time - b.time); p.sC.setMarkers(mk);
+}
+for (const id of ['L', 'R']) $('pane' + id).addEventListener('pointerdown', () => { $('paneL').classList.toggle('act', id === 'L'); $('paneR').classList.toggle('act', id === 'R'); });
+
+// ---------- vốn ----------
+let picking = false;
+function slSug() { if (!F) return [NaN, NaN]; const b = FV[P.L.tf], n = b.length, L = +$('slLen').value || 10; if (n < 2) return [NaN, NaN];
+  let lo = Infinity, hi = -Infinity; for (let i = Math.max(0, n - L); i < n; i++) { lo = Math.min(lo, b[i].l); hi = Math.max(hi, b[i].h); } const cur = F[P.L.tf][F[P.L.tf].length - 1]; lo = Math.min(lo, cur.l); hi = Math.max(hi, cur.h); return [lo, hi]; }
+function updVon() {
+  $('riskTxt').textContent = $('capRisk').value || '2';
+  const [lo, hi] = slSug(), c = h4.length ? h4[h4.length - 1].c : NaN;
+  $('slBuyTxt').innerHTML = 'SL ' + px(lo) + ' <span class="z">(' + fx((lo / c - 1) * 100) + '%)</span>'; $('slSellTxt').innerHTML = 'SL ' + px(hi) + ' <span class="z">(+' + fx((hi / c - 1) * 100) + '%)</span>';
+  const cap = +$('cap').value, r = +$('capRisk').value / 100, a = +$('pxIn').value, s = +$('pxSl').value;
+  if (!(cap > 0 && r > 0 && a > 0 && s > 0 && a !== s)) { $('sizeOut').textContent = 'Nhập đủ vốn, giá vào và SL.'; return; }
+  const loss = cap * r, q = loss / Math.abs(a - s), base = sym().replace(/(USDT|USDC|FDUSD)$/, '');
+  $('sizeOut').innerHTML = (a > s ? '<span class="u">Mua</span>' : '<span class="d">Bán</span>') + ' ' + q.toLocaleString('en-US', { maximumFractionDigits: 5 }) + ' ' + base + '<br><span class="note">Giá trị ' + fx(q * a, 2) + ' USDT · SL cách ' + fx(Math.abs(a / s - 1) * 100) + '% · lỗ tối đa ' + fx(loss) + ' USDT</span>';
+}
+for (const i of ['cap', 'capRisk', 'pxIn', 'pxSl']) $(i).addEventListener('input', () => { saveSet(); updVon(); });
+$('bNow').onclick = () => { if (h4.length) { $('pxIn').value = h4[h4.length - 1].c; updVon(); } };
+$('slBuy').onclick = () => { const v = slSug()[0]; if (Number.isFinite(v)) { $('pxSl').value = v; if (!$('pxIn').value && h4.length) $('pxIn').value = h4[h4.length - 1].c; updVon(); } };
+$('slSell').onclick = () => { const v = slSug()[1]; if (Number.isFinite(v)) { $('pxSl').value = v; if (!$('pxIn').value && h4.length) $('pxIn').value = h4[h4.length - 1].c; updVon(); } };
+$('bPick').onclick = () => { picking = !picking; $('bPick').classList.toggle('on', picking); $('pickNote').textContent = picking ? 'Chạm vào biểu đồ trái ở mức muốn đặt SL.' : 'Bấm nút rồi chạm vào biểu đồ trái ở mức muốn đặt SL. Gần đỉnh / đáy cụm nến thì giá tự hút vào.'; };
+function pickSL(v) {
+  if (!Number.isFinite(v)) return; const b = P.L.bars || [], n = b.length; let best = v, dist = Infinity;
+  for (let i = Math.max(0, n - 60); i < n; i++) for (const q of [b[i].h, b[i].l]) { const d = Math.abs(q - v); if (d < dist) { dist = d; best = q; } }
+  if (dist / v < 0.004) v = best;
+  $('pxSl').value = +v.toFixed(v < 10 ? 4 : 1); if (!$('pxIn').value && h4.length) $('pxIn').value = h4[h4.length - 1].c;
+  picking = false; $('bPick').classList.remove('on'); $('pickNote').textContent = 'Đã đặt SL ' + px(v) + '.'; updVon();
+}
+
+// ---------- backtest ----------
+let trades = [], selKey = null, selTr = [];
+const selFilter = k => t => t.tf === k.tf && (k.dir === 0 || t.dir === k.dir) && (k.pt === 0 || t.pt === k.pt);
+$('bRun').onclick = () => {
+  if (!F) { $('btInfo').textContent = 'Chưa có dữ liệu.'; return; }
+  saveSet(); const p = params(); if (!p.points.length) { $('btInfo').textContent = 'Chọn ít nhất một điểm.'; return; }
+  $('btInfo').textContent = 'Đang tính…';
+  setTimeout(() => {
+    trades = backtest(F, AN, p); const rows = [];
+    for (const tf of ['H4', 'H12']) {
+      const keys = [{ tf, dir: 0, pt: 0, name: '<b>' + tf + ' tất cả</b>' }];
+      for (const dir of [1, -1]) for (const pt of p.points) keys.push({ tf, dir, pt, name: tf + ' ' + (dir > 0 ? 'mua' : 'bán') + ' điểm ' + pt });
+      for (const k of keys) {
+        const x = trades.filter(selFilter(k)), s = stats(x, p.riskPct), a = stats(x.filter(t => t.withW), p.riskPct), b = stats(x.filter(t => !t.withW), p.riskPct);
+        rows.push('<tr data-k=\'' + JSON.stringify({ tf: k.tf, dir: k.dir, pt: k.pt }) + '\'><td>' + k.name + '</td><td>' + s.n + '</td><td>' + (s.n ? fx(s.win * 100, 1) + '%' : '–') + '</td><td class="' + (s.avg > 0 ? 'u' : s.avg < 0 ? 'd' : '') + '">' + (s.n ? fx(s.avg) : '–') + '</td><td>' + (s.n ? (s.pf === Infinity ? '∞' : fx(s.pf)) : '–') + '</td><td>' + (s.n ? fx(s.dd * 100, 1) + '%' : '–') + '</td><td>' + (s.n ? fx(s.sum, 1) : '–') + '</td><td>' + a.n + '</td><td>' + (a.n ? fx(a.avg) : '–') + '</td><td>' + b.n + '</td><td>' + (b.n ? fx(b.avg) : '–') + '</td></tr>');
+      }
+    }
+    $('btTable').tBodies[0].innerHTML = rows.join('');
+    $('btInfo').textContent = trades.length + ' lệnh đã đóng · ' + fmtD(Math.max(p.from, h4[0].t)) + ' tới ' + (Number.isFinite(p.to) ? fmtD(p.to) : 'nay') + (demo ? ' · DỮ LIỆU GIẢ LẬP' : '');
+    pick($('btTable').tBodies[0].rows[0]);
+  }, 20);
+};
+function pick(tr) {
+  if (!tr) return; for (const r of $('btTable').tBodies[0].rows) r.classList.toggle('sel', r === tr);
+  selKey = JSON.parse(tr.dataset.k); selTr = trades.filter(selFilter(selKey)); $('bShow').disabled = !selTr.length;
+  $('eqTitle').textContent = 'Đường vốn · ' + tr.cells[0].textContent + ' · rủi ro ' + $('riskPct').value + '% mỗi lệnh'; drawEq(); drawTr();
+}
+$('btTable').onclick = e => pick(e.target.closest('tr[data-k]'));
+$('bShow').onclick = () => { if (!selKey) return; ui.tfL = P.L.tf = selKey.tf; markTf(); P.L.trades = selTr; P.L.bars0 = null; drawPane(P.L); $('mBt').classList.remove('open'); $('bHide').hidden = false; };
+$('bHide').onclick = () => { P.L.trades = null; setMarkers(P.L); $('bHide').hidden = true; };
+function drawEq() {
+  const svg = $('eq'), W = svg.clientWidth || 600, H = 220, pad = 40, x = selTr;
+  const s = stats(x, params().riskPct); if (!s.n) { svg.innerHTML = '<text x="12" y="30" fill="currentColor">Không có lệnh.</text>'; return; }
+  const c = [[x[0].et, 1]].concat(s.curve), t0 = c[0][0], t1 = c[c.length - 1][0], lo = Math.min(...c.map(v => v[1])), hi = Math.max(...c.map(v => v[1]));
+  const X = t => pad + (W - pad - 8) * (t - t0) / Math.max(1, t1 - t0), Y = v => 10 + (H - 36) * (1 - (Math.log(v) - Math.log(lo)) / Math.max(1e-9, Math.log(hi) - Math.log(lo)));
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.innerHTML = '<line x1="' + pad + '" x2="' + (W - 8) + '" y1="' + Y(1) + '" y2="' + Y(1) + '" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4"/><path d="' + c.map((v, i) => (i ? 'L' : 'M') + X(v[0]).toFixed(1) + ' ' + Y(v[1]).toFixed(1)).join('') + '" fill="none" stroke="#2962ff" stroke-width="2"/>' +
+    '<text x="2" y="' + (Y(hi) + 4) + '" font-size="11" fill="currentColor">' + fx(hi) + '×</text><text x="2" y="' + (Y(lo) + 4) + '" font-size="11" fill="currentColor">' + fx(lo) + '×</text>' +
+    '<text x="' + pad + '" y="' + (H - 4) + '" font-size="11" fill="currentColor">' + fmtD(t0) + '</text><text x="' + (W - 8) + '" y="' + (H - 4) + '" font-size="11" text-anchor="end" fill="currentColor">' + fmtD(t1) + '</text>';
+}
+new ResizeObserver(() => drawEq()).observe($('eq'));
+function drawTr() {
+  $('trTable').tBodies[0].innerHTML = selTr.slice(-40).reverse().map(t => '<tr><td>' + fmtT(t.et) + ' ' + (t.dir > 0 ? '<span class="u">M' : '<span class="d">B') + t.pt + '</span>' + (t.withW ? '' : ' <span class="z">ngược W</span>') + '</td><td>' + px(t.entry) + '</td><td>' + px(t.sl0) + '</td><td>' + (t.tp ? px(t.tp) : '–') + '</td><td>' + t.why + '</td><td class="' + (t.r > 0 ? 'u' : 'd') + '">' + fx(t.r) + '</td></tr>').join('') || '<tr><td colspan="6">Không có lệnh.</td></tr>';
+}
+
+setSplit();
+if (!window.LightweightCharts) conn('Không tải được thư viện biểu đồ (cần mạng tới unpkg.com)', 'bad');
+load();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
