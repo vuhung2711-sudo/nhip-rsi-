@@ -203,9 +203,10 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
 <div class="modal" id="mBt" role="dialog" aria-label="Backtest"><div class="mbox wide">
  <div class="mh">Backtest form vào lệnh<span class="note" id="btInfo"></span><button data-close="mBt" aria-label="Đóng">✕</button></div>
  <div class="mb">
-  <p class="note">H4 vào lệnh khi có form trên H4 và N1 (H12 + D) cùng chiều; H12 khi có form trên H12 và N2 (2D + 3D) cùng chiều. Mỗi dòng chạy riêng, một lệnh một lúc, vào ở giá mở nến sau tín hiệu. Bấm một dòng để xem đường vốn; bấm "Xem trên biểu đồ" để thấy lệnh trên biểu đồ trái.</p>
+  <p class="note">H4 vào lệnh khi có form trên H4 và N1 (H12 + D) cùng chiều; H12 khi có form trên H12 và N2 (2D + 3D) cùng chiều. Mỗi điểm giữ một lệnh một lúc, nên cùng lúc có thể mở nhiều lệnh (bật "Mỗi khung chỉ giữ 1 lệnh" để tránh). Vào ở giá mở nến sau tín hiệu. Bấm một dòng để xem đường vốn; bấm "Xem trên biểu đồ" để thấy lệnh trên biểu đồ trái.</p>
   <h3>Thông số</h3>
   <div class="set">
+   <label for="preset">Phương án mẫu</label><select id="preset"><option value="">Chọn để điền sẵn…</option><option value="def">Mặc định ban đầu</option><option value="A">A · Chỉ điểm 3, SL cụm 15 nến</option><option value="B">B · Điểm 2 và 3, SL cụm 15 nến</option><option value="C">C · Cả 3 điểm, SL cụm 20 nến</option><option value="D">D · Chỉ điểm 3, SL cụm 20 nến, TP 3R</option></select>
    <label for="from">Từ ngày</label><input id="from" type="date" value="2020-01-01">
    <label for="to">Đến ngày (trống = nay)</label><input id="to" type="date">
    <label for="pt1">Điểm 1</label><span class="ck"><input id="pt1" type="checkbox" checked></span>
@@ -213,6 +214,10 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
    <label for="pt3">Điểm 3</label><span class="ck"><input id="pt3" type="checkbox" checked></span>
    <label for="needGroup">Cần nhóm lớn cùng chiều</label><span class="ck"><input id="needGroup" type="checkbox" checked></span>
    <label for="wFilter">Theo W</label><select id="wFilter"><option value="all">Cả thuận và ngược</option><option value="with">Chỉ thuận W</option><option value="against">Chỉ ngược W</option></select>
+   <label for="sideOnly">Chiều lệnh</label><select id="sideOnly"><option value="both">Cả mua và bán</option><option value="buy">Chỉ mua</option><option value="sell">Chỉ bán</option></select>
+   <label for="oneAtATime">Mỗi khung chỉ giữ 1 lệnh</label><span class="ck"><input id="oneAtATime" type="checkbox"></span>
+   <label for="dedupe">Bỏ lệnh trùng nến (điểm 1 và 2 cùng nến)</label><span class="ck"><input id="dedupe" type="checkbox"></span>
+   <label for="slLenBt">SL theo cụm (số nến)</label><input id="slLenBt" type="number" min="2" value="10">
    <label for="slBuf">Đệm SL (%)</label><input id="slBuf" type="number" step="0.05" value="0.1">
    <label for="minRisk">Khoảng SL tối thiểu (%)</label><input id="minRisk" type="number" step="0.05" value="0.2">
    <label for="tpMode">Cách chốt lời</label><select id="tpMode"><option value="swing">Đỉnh / đáy gần nhất khung vào lệnh</option><option value="fixed">Cố định theo R</option><option value="state">Khi tới Lên xa / Xuống lâu</option></select>
@@ -229,6 +234,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
    <label for="maxHold">Giữ lệnh tối đa (nến)</label><input id="maxHold" type="number" value="1000">
   </div>
   <div class="row"><button class="on" id="bRun">Chạy backtest</button><button id="bShow" disabled>Xem trên biểu đồ</button><button id="bHide" hidden>Bỏ lệnh khỏi biểu đồ</button></div>
+  <p class="note" id="btSplit"></p>
   <div class="scroll" style="margin-top:12px"><table id="btTable"><thead><tr><th>Dòng</th><th>Lệnh</th><th>Thắng</th><th>R TB</th><th>PF</th><th>Sụt max</th><th>Tổng R</th><th>Thuận W</th><th>R TB thuận</th><th>Ngược W</th><th>R TB ngược</th></tr></thead><tbody></tbody></table></div>
   <div class="btgrid">
    <div class="card"><h3 id="eqTitle">Đường vốn</h3><svg id="eq" role="img" aria-label="Đường vốn"></svg></div>
@@ -423,7 +429,9 @@ function backtest(F, AN, p) {
   const out = [];
   const plan = [['H4', 'H12', 'D'], ['H12', '2D', '3D']]; // khung vào lệnh, nhóm lớn
   for (const [tf, g1, g2] of plan) {
+    if (p.tfOnly && p.tfOnly !== 'both' && p.tfOnly !== tf) continue;
     const bars = F[tf].filter(b => b.closed), A = AN[tf], n = bars.length;
+    let freeAt = -1; const taken = {};
     const big = [g1, g2, 'W'].map(x => ({ x, ix: alignClosed(bars, F[x]), side: AN[x].side }));
     const ev = forms(A, p);
     const pv = pivots(bars, p.tpPivotK);
@@ -433,6 +441,11 @@ function backtest(F, AN, p) {
       if (e.i >= n - 1) continue;
       const b = bars[e.i]; if (b.T < t0 || b.T > t1) continue;
       if (!p.points.includes(e.pt)) continue;
+      if (p.sideOnly === 'buy' && e.dir < 0) continue;
+      if (p.sideOnly === 'sell' && e.dir > 0) continue;
+      if (p.zoneOn) { const r = A.R[e.i], x = e.dir > 0 ? r : 100 - r; if (!(x >= p.zLo && x <= p.zHi)) continue; }
+      if (p.oneAtATime && freeAt >= e.i + 1) continue;
+      if (p.dedupe && taken[e.i + '|' + e.dir]) continue;
       const sd = big.map(o => o.ix[e.i] >= 0 ? o.side[o.ix[e.i]] : 0);
       const gd = groupDir(sd[0], sd[1]);
       if (p.needGroup && gd !== e.dir) continue;
@@ -443,7 +456,7 @@ function backtest(F, AN, p) {
       if (busy[key] !== undefined && busy[key] >= e.i + 1) continue;
       const tr = simulate(bars, A, pv, e, p);
       if (!tr) continue;
-      busy[key] = tr.xi;
+      busy[key] = tr.xi; freeAt = Math.max(freeAt, tr.xi); taken[e.i + '|' + e.dir] = 1;
       out.push(Object.assign(tr, { tf, pt: e.pt, dir: e.dir, withW, gd, sig: b.T }));
     }
   }
@@ -504,8 +517,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { rsiPrice
 const $ = id => document.getElementById(id);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const NUM = ['rsiLen','len9','len45','confirm','gapMin','conv1','conv2','typDefault','off2','off3','pivotK','slLen','slBuf','minRisk','tpMinR','tpFixR','tpLook','tpPivotK','beR','trailLen','fee','riskPct','maxHold','cap','capRisk'];
-const CK = ['fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol'];
-const SEL = ['line9Type','wFilter','tpMode','from','to','mkt','sym'];
+const CK = ['oneAtATime','dedupe','fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol'];
+const SEL = ['sideOnly','line9Type','wFilter','tpMode','from','to','mkt','sym'];
 const DEF = {}; for (const i of NUM.concat(SEL)) DEF[i] = $(i).value; for (const i of CK) DEF[i] = $(i).checked;
 let ui = { theme: 'dark', split: true, tfL: 'H4', tfR: 'D', pos: null };
 try { const s = JSON.parse(LS('nhipSet') || '{}'); for (const k in s.f || {}) { const e = $(k); if (!e) continue; if (e.type === 'checkbox') e.checked = s.f[k]; else e.value = s.f[k]; } Object.assign(ui, s.ui || {}); } catch (e) {}
@@ -516,6 +529,7 @@ function params() {
   return { rsiLen: n('rsiLen'), len9: n('len9'), len45: n('len45'), line9Type: $('line9Type').value, confirm: n('confirm'), gapMin: n('gapMin'),
     conv1: n('conv1') / 100, conv2: n('conv2') / 100, fallback: $('fallback').checked, typDefault: n('typDefault'), off2: n('off2'), off3: n('off3'), pivotK: n('pivotK'),
     points: [1, 2, 3].filter(k => $('pt' + k).checked), needGroup: $('needGroup').checked, wFilter: $('wFilter').value,
+    sideOnly: $('sideOnly').value, oneAtATime: $('oneAtATime').checked, dedupe: $('dedupe').checked,
     slLen: n('slLen'), slBuf: n('slBuf') / 100, minRisk: n('minRisk') / 100, tpMode: $('tpMode').value, tpMinR: n('tpMinR'), tpFixR: n('tpFixR'), tpLook: n('tpLook'), tpPivotK: n('tpPivotK'),
     beOn: $('beOn').checked, beR: n('beR'), trailOn: $('trailOn').checked, trailLen: n('trailLen'), fee: n('fee') / 100, riskPct: n('riskPct') / 100, maxHold: n('maxHold'),
     from: d($('from').value), to: d($('to').value, true) };
@@ -554,7 +568,15 @@ $('stList').innerHTML = [1, 2, 3, 4, 5, 6].map(s => '<li><span class="sw" style=
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => $(b.dataset.close).classList.remove('open');
 for (const m of ['mSet', 'mBt']) $(m).addEventListener('click', e => { if (e.target === $(m)) $(m).classList.remove('open'); });
 $('bSet').onclick = () => $('mSet').classList.add('open');
-$('bBt').onclick = () => $('mBt').classList.add('open');
+$('bBt').onclick = () => { $('slLenBt').value = $('slLen').value; $('mBt').classList.add('open'); };
+$('slLenBt').addEventListener('change', () => { $('slLen').value = $('slLenBt').value; saveSet(); recompute(); });
+const PRESET = { A: { pt1: false, pt2: false, pt3: true, slLen: 15 }, B: { pt1: false, pt2: true, pt3: true, slLen: 15 }, C: { pt1: true, pt2: true, pt3: true, slLen: 20 }, D: { pt1: false, pt2: false, pt3: true, slLen: 20, tpMode: 'fixed', tpFixR: 3 }, def: {} };
+$('preset').addEventListener('change', () => {
+  const v = PRESET[$('preset').value]; if (!v) return;
+  for (const i of ['pt1', 'pt2', 'pt3', 'needGroup', 'wFilter', 'sideOnly', 'oneAtATime', 'dedupe', 'slLen', 'slBuf', 'minRisk', 'tpMode', 'tpMinR', 'tpFixR', 'tpLook', 'tpPivotK', 'beOn', 'beR', 'trailOn', 'trailLen', 'maxHold']) {
+    const e = $(i), x = i in v ? v[i] : DEF[i]; if (e.type === 'checkbox') e.checked = x; else e.value = x; }
+  $('slLenBt').value = $('slLen').value; $('preset').value = ''; saveSet(); recompute(); $('btInfo').textContent = 'Đã điền phương án, bấm Chạy backtest.';
+});
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('mSet').classList.remove('open'); $('mBt').classList.remove('open'); picking = false; } });
 
 // ---------- dữ liệu ----------
@@ -831,6 +853,8 @@ $('bRun').onclick = () => {
       }
     }
     $('btTable').tBodies[0].innerHTML = rows.join('');
+    const cut = Date.UTC(2024, 0, 1), part = x => { const s = stats(x, p.riskPct); if (!s.n) return '0 lệnh'; let e = 0, pk = 0, dd = 0; for (const t of x) { e += t.r; pk = Math.max(pk, e); dd = Math.max(dd, pk - e); } return s.n + ' lệnh, R TB ' + fx(s.avg) + ', PF ' + (s.pf === Infinity ? '∞' : fx(s.pf)) + ', tổng ' + fx(s.sum, 1) + 'R, sụt ' + fx(dd, 1) + 'R'; };
+    $('btSplit').textContent = 'Kiểm tra chia đôi (H4 và H12 gộp, theo nến tín hiệu): trước 2024 · ' + part(trades.filter(t => t.sig < cut)) + ' | từ 2024 · ' + part(trades.filter(t => t.sig >= cut)) + '. Phương án tốt phải dương ở cả hai phần.';
     $('btInfo').textContent = trades.length + ' lệnh đã đóng · ' + fmtD(Math.max(p.from, h4[0].t)) + ' tới ' + (Number.isFinite(p.to) ? fmtD(p.to) : 'nay') + (demo ? ' · DỮ LIỆU GIẢ LẬP' : '');
     pick($('btTable').tBodies[0].rows[0]);
   }, 20);
