@@ -652,7 +652,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { weeklyVW
 {
 const $ = id => document.getElementById(id);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-// ---------- danh sách coin (giống TEA-CHART, thêm được coin khác) ----------
+// ---------- danh sách coin (thêm được coin khác) ----------
 const COINS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'LINKUSDT', 'ZECUSDT'];
 const cleanSym = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 let myCoins = []; try { myCoins = JSON.parse(LS('nhipCoins') || '[]').map(cleanSym).filter(x => x.length >= 5 && x.length <= 20 && !COINS.includes(x)); } catch (e) {}
