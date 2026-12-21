@@ -50,6 +50,7 @@ main.one{grid-template-columns:minmax(0,1fr)}main.one #paneR{display:none}
 .leg select{pointer-events:auto;min-height:24px;padding:0 4px;font-size:12px;margin-left:6px}
 .u{color:var(--up)}.d{color:var(--dn)}.z{color:var(--mute)}
 #overlay{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);padding:16px}
+#overlay{overflow:auto;place-items:safe center}
 #overlay .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:460px}
 #overlay h2{font-size:17px;margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
@@ -831,22 +832,31 @@ function cacheLoad1() { try { return JSON.parse(LS(cacheKey1()) || '[]').map(k =
 function loadH1() {
   if (demo) { conn('Dữ liệu giả lập không có khung H1', 'bad'); return Promise.resolve(false); }
   if (h1Busy) return h1Busy;
-  h1Busy = (async () => {
+  const my = gen;
+  const job = h1Busy = (async () => {
     if (!h1.length) h1 = cacheLoad1();
     try {
-      const nw = await fetchKlines(h1.length ? h1[h1.length - 1].t : Date.UTC(2019, 8, 1), n => conn('Đang lấy nến 1 giờ: ' + (h1.length + n) + ' nến…'), '1h');
+      const nw = await fetchKlines(h1.length ? h1[h1.length - 1].t : Date.UTC(2019, 8, 1), n => { if (my === gen) conn('Đang lấy nến 1 giờ: ' + (h1.length + n) + ' nến…'); }, '1h');
+      if (my !== gen) return false;
       h1 = merge(h1, nw); cacheSave1(); conn(live ? 'Đã có nến 1 giờ' : 'Nến 1 giờ đã lấy xong', 'ok');
       recompute(); if (live) startWs(); return true;
-    } catch (e) { conn('Không lấy được nến 1 giờ (' + e.message + ')', 'bad'); if (h1.length) recompute(); return h1.length > 0; }
-    finally { h1Busy = null; }
+    } catch (e) { if (my !== gen) return false; conn('Không lấy được nến 1 giờ (' + e.message + ')', 'bad'); if (h1.length) recompute(); return h1.length > 0; }
+    finally { if (h1Busy === job) h1Busy = null; }
   })();
-  return h1Busy;
+  return job;
+}
+// gen tăng mỗi lần tải lại (đổi coin / thị trường): kết quả cũ về muộn thì bỏ, không đè lên dữ liệu mới
+let gen = 0;
+function clearView() {
+  F = null; AN = null; FV = {}; $('price').textContent = '–'; $('chg').textContent = ''; document.title = sym() + ' · Nhịp RSI';
+  for (const p of [P.L, P.R]) { p.bars = null; p.bars0 = null; if (p.chart) mkChart(p); $('lp' + p.id).innerHTML = '<b>' + sym() + ' · ' + p.tf + '</b>'; $('lr' + p.id).innerHTML = ''; }
+  $('tfTable').tBodies[0].innerHTML = ''; $('groups').innerHTML = '';
 }
 async function load() {
-  const wantL = ui.tfL === 'H1', wantR = ui.tfR === 'H1';
-  demo = false; h1 = []; showDemo(false); stopWs();
+  const wantL = ui.tfL === 'H1', wantR = ui.tfR === 'H1', my = ++gen;
+  demo = false; h1 = []; h1Busy = null; showDemo(false); stopWs();
   P.L.trades = null; P.R.trades = null; $('bHide').hidden = true; // lệnh backtest cũ thuộc coin trước
-  h4 = cacheLoad(); showBox(mkt() === 'oanda' ? 'oa' : 'bn');
+  h4 = cacheLoad(); showBox(mkt() === 'oanda' ? 'oa' : 'bn'); $('overlay').style.display = 'none'; if (!h4.length) clearView();
   if (mkt() === 'oanda' && !oa.token) {
     live = false; $('bOaClose').hidden = !h4.length; oaMsg(oaHas());
     if (h4.length) { conn('Dữ liệu vàng đã lưu tới ' + fmtT(h4[h4.length - 1].t + H4) + '. Cần token OANDA để cập nhật', 'bad'); recompute(); }
@@ -856,12 +866,14 @@ async function load() {
   if (h4.length) { conn('Dữ liệu đã lưu, đang lấy phần mới…'); recompute(); }
   else conn('Đang lấy nến 4 giờ ' + sym() + ' từ 2017' + (mkt() === 'oanda' ? ' (OANDA)' : '') + '…');
   try {
-    const nw = await fetchKlines(h4.length ? h4[h4.length - 1].t : Date.UTC(2017, 0, 1), n => conn('Đang lấy nến 4 giờ: ' + (h4.length + n) + ' nến…'));
+    const nw = await fetchKlines(h4.length ? h4[h4.length - 1].t : Date.UTC(2017, 0, 1), n => { if (my === gen) conn('Đang lấy nến 4 giờ: ' + (h4.length + n) + ' nến…'); });
+    if (my !== gen) return;
     if (!nw.length && !h4.length) throw new Error('không có nến');
     h4 = merge(h4, nw); cacheSave(); live = true; $('overlay').style.display = 'none';
     recompute(); startWs();
     if (wantL || wantR) loadH1().then(ok => { if (!ok || !F.H1) return; if (wantL) { ui.tfL = P.L.tf = 'H1'; markTf(); drawPane(P.L); } if (wantR) { ui.tfR = P.R.tf = 'H1'; drawPane(P.R); } });
   } catch (e) {
+    if (my !== gen) return;
     live = false;
     if (mkt() === 'oanda') { conn('Không lấy được nến vàng: ' + e.message, 'bad'); oaMsg('Lỗi: ' + e.message + '. ' + oaHas() + '.'); $('bOaClose').hidden = !h4.length; if (h4.length) recompute(); $('overlay').style.display = 'grid'; }
     else if (h4.length) conn('Không lấy được phần mới (' + e.message + '). Dữ liệu tới ' + fmtT(h4[h4.length - 1].t + H4), 'bad');
@@ -888,7 +900,7 @@ function flush() {
   if (pend1 && h1.length) { const b = pend1; pend1 = null; const last = h1[h1.length - 1]; if (b.t > last.t) { newBar = true; } h1 = merge(h1, [b]); } else pend1 = null;
   newBar ? recompute() : recompute(true);
 }
-function poll() { clearInterval(pollId); pollId = setInterval(async () => { if (!live || demo || document.hidden) return; try { h4 = merge(h4, await fetchKlines(h4[h4.length - 1].t)); cacheSave(); if (h1.length) h1 = merge(h1, await fetchKlines(h1[h1.length - 1].t, null, '1h')); recompute(true); } catch (e) {} }, 30000); }
+function poll() { clearInterval(pollId); pollId = setInterval(async () => { if (!live || demo || document.hidden) return; const my = gen; try { const a = await fetchKlines(h4[h4.length - 1].t); if (my !== gen) return; h4 = merge(h4, a); cacheSave(); if (h1.length) { const b = await fetchKlines(h1[h1.length - 1].t, null, '1h'); if (my !== gen) return; h1 = merge(h1, b); } recompute(true); } catch (e) {} }, 30000); }
 function showDemo(v) { for (const e of document.querySelectorAll('.demo')) e.style.display = v ? 'block' : 'none'; }
 function synth(gold) {
   if (gold) { // vàng giả lập: nghỉ thứ Bảy, Chủ nhật chỉ có nến 20:00 UTC (phiên mở tối Chủ nhật)
@@ -913,7 +925,7 @@ function synth(gold) {
   }
   return out;
 }
-function useDemo() { stopWs(); demo = true; h1 = []; live = false; h4 = synth(mkt() === 'oanda'); showDemo(true); $('overlay').style.display = 'none'; conn('Dữ liệu giả lập, không phải giá thật', 'bad'); recompute(); }
+function useDemo() { gen++; stopWs(); demo = true; h1 = []; live = false; h4 = synth(mkt() === 'oanda'); showDemo(true); $('overlay').style.display = 'none'; conn('Dữ liệu giả lập, không phải giá thật', 'bad'); recompute(); }
 async function readFiles(files) {
   let all = [];
   for (const f of files) {
@@ -931,7 +943,7 @@ async function readFiles(files) {
     all = all.concat(rows.filter(r => [r.t, r.o, r.h, r.l, r.c].every(Number.isFinite) && r.t % H4 === 0));
   }
   if (!all.length) { conn('Tệp không có nến 4 giờ đọc được', 'bad'); return; }
-  stopWs(); demo = false; showDemo(false); h4 = merge(cacheLoad(), all); cacheSave(); saveSet(); $('overlay').style.display = 'none';
+  gen++; stopWs(); demo = false; showDemo(false); h4 = merge(cacheLoad(), all); cacheSave(); saveSet(); $('overlay').style.display = 'none';
   conn('Dữ liệu từ tệp, tới ' + fmtT(h4[h4.length - 1].t + H4)); recompute();
 }
 $('file').onchange = e => readFiles(e.target.files); $('file2').onchange = e => { readFiles(e.target.files); $('mSet').classList.remove('open'); };
