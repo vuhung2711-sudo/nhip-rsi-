@@ -103,7 +103,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
 <header class="top">
  <div class="brand"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="9" width="3" height="8" rx="1" fill="#26a69a"/><rect x="7.5" y="4" width="3" height="13" rx="1" fill="#2962ff"/><rect x="14" y="1" width="3" height="16" rx="1" fill="#f7a600"/></svg>Nhịp RSI</div>
  <span class="sub">Bản học tập</span>
- <select id="mkt" aria-label="Thị trường"><option value="spot">Binance Spot</option><option value="fut">Binance Futures</option></select>
+ <select id="mkt" aria-label="Thị trường"><option value="spot">Binance Spot</option><option value="fut">Binance Futures</option><option value="oanda">OANDA (vàng)</option></select>
  <select id="sym" aria-label="Chọn coin"><option value="BTCUSDT">BTC / USDT</option></select>
  <span id="price">–</span><span id="chg" class="z"></span>
  <span id="conn"><i></i><span>Đang khởi động…</span></span>
@@ -118,12 +118,21 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
  <label class="pill"><input type="checkbox" id="showVwB">±2σ</label>
  <span class="sp"></span>
  <button id="bVon">Vốn</button><button id="bNote">Chú thích</button><button id="bTf">Bảng khung</button>
- <button id="bBt">Backtest</button><button id="bSet">Cài đặt</button>
+ <button id="bOa" hidden>Token OANDA</button><button id="bBt">Backtest</button><button id="bSet">Cài đặt</button>
  <button id="bSplit" class="on">Chia đôi</button><button id="bTheme" aria-label="Đổi nền sáng/tối">☀</button>
 </nav>
 <main id="main">
  <div class="pane act" id="paneL"><div class="ch" id="chL"></div><div class="leg lp" id="lpL"></div><div class="leg lr" id="lrL"></div><span class="demo">Dữ liệu giả lập</span>
-  <div id="overlay"><div class="box"><h2>Chưa lấy được dữ liệu Binance ở đây</h2>
+  <div id="overlay"><div class="box" id="oaBox" hidden><h2>Nối OANDA để lấy nến vàng XAU/USD</h2>
+   <p class="note">Dán token API của tài khoản OANDA (lấy ở trang quản lý API của OANDA). Trang chỉ dùng token để đọc nến XAU_USD, gửi thẳng từ trình duyệt của bạn tới máy chủ OANDA, không qua máy chủ nào khác và không đặt lệnh.</p>
+   <p class="note"><b>Lưu ý:</b> token OANDA có cả quyền đặt lệnh trên tài khoản, nên dùng token tài khoản practice (demo) nếu được. Token chỉ nằm trong trình duyệt trên máy này; ai dùng chung máy hoặc trang khác trên địa chỉ vuhung2711-sudo.github.io có thể đọc được, nên bỏ chọn "Nhớ" nếu máy dùng chung.</p>
+   <div class="row"><label class="note" for="oaEnv">Loại tài khoản</label><select id="oaEnv"><option value="practice">Practice (api-fxpractice.oanda.com)</option><option value="live">Live (api-fxtrade.oanda.com)</option></select></div>
+   <div class="row"><label class="note" for="oaToken">Token</label><input id="oaToken" type="password" autocomplete="off" spellcheck="false" placeholder="Dán token API OANDA" style="flex:1;min-width:200px"></div>
+   <div class="row"><label class="note"><input type="checkbox" id="oaRemember" checked> Nhớ token trên máy này (localStorage)</label></div>
+   <div class="row"><button id="bOaGo" class="on">Lưu và tải nến</button><button id="bOaDel">Xóa token</button><button id="bOaTest">Kiểm tra kết nối (không cần token)</button></div>
+   <div class="row"><button id="bDemo2">Dùng dữ liệu giả lập</button><button id="bOaClose">Đóng</button></div>
+   <p class="note" id="oaMsg" role="status"></p></div>
+  <div class="box" id="bnBox"><h2>Chưa lấy được dữ liệu Binance ở đây</h2>
    <p class="note">Trang xem trong Claude không được gọi ra máy chủ ngoài. Mở tệp HTML của trang này bằng Chrome hoặc Edge trên máy tính thì trang tự lấy nến 4 giờ từ Binance và cập nhật thời gian thực. Ở đây bạn có thể nạp tệp dữ liệu đã lưu, hoặc thử bằng dữ liệu giả lập.</p>
    <div class="row"><label class="note" for="file">Tệp nến 4 giờ (.json, .csv)</label><input type="file" id="file" accept=".json,.csv,.txt" multiple></div>
    <div class="row"><button id="bDemo">Dùng dữ liệu giả lập</button><button id="bRetry">Thử tải lại</button></div></div></div>
@@ -151,7 +160,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
     <p class="note" id="pickNote">Bấm nút rồi chạm vào biểu đồ trái ở mức muốn đặt SL. Gần đỉnh / đáy cụm nến thì giá tự hút vào.</p>
     <div class="big" id="sizeOut">Nhập đủ vốn, giá vào và SL.</div>
    </div>
-   <p class="note">Khối lượng tính từ khoảng cách tới SL, không phụ thuộc đòn bẩy. Chia nhiều lần vào lệnh thì tổng lỗ các lần vẫn trong mức trên. Trang chỉ để học, không phải lời khuyên đầu tư, không đặt lệnh và không nối với tài khoản nào.</p>
+   <p class="note">Khối lượng tính từ khoảng cách tới SL, không phụ thuộc đòn bẩy. Chia nhiều lần vào lệnh thì tổng lỗ các lần vẫn trong mức trên. Trang chỉ để học, không phải lời khuyên đầu tư và không đặt lệnh. Với vàng, trang chỉ đọc nến từ OANDA bằng token bạn dán.</p>
   </div>
   <div data-p="tf" hidden>
    <table id="tfTable"><thead><tr><th>Khung</th><th>Trạng thái</th><th>RSI</th><th>Đ.9</th><th>Đ.45</th><th>Nến</th></tr></thead><tbody></tbody></table>
@@ -165,6 +174,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
    <div class="card"><h3>Form vào lệnh</h3><p class="note" style="margin:0">Mua: 1 = RSI tạo đáy khi nằm dưới cả đường 9 và 45. 2 = RSI cắt lên vào giữa hai đường. 3 = RSI vượt lên trên cả hai. Bán là ngược lại. Lệnh H4 cần nhóm N1 (H12 + D) cùng chiều, lệnh H12 cần nhóm N2 (2D + 3D) cùng chiều. W là mốc thuận / ngược, M là bối cảnh.</p></div>
    <div class="card"><h3>Mốc giá RSI trên trục giá</h3><p class="note" style="margin:0">Giá đóng nến đang chạy cần đạt để RSI chạm 70, đường 9, đường 45, 30.</p></div>
    <p class="note">Các khung gộp từ nến 4 giờ Binance theo giờ UTC (7 giờ sáng Việt Nam). Tuần mở thứ Hai.</p>
+   <p class="note">Vàng XAU/USD: nến OANDA giá giữa (mid), nến 4 giờ neo 00:00 UTC. Vàng nghỉ cuối tuần; phiên mở tối Chủ nhật (giờ UTC, tức sáng thứ Hai giờ Việt Nam) gộp vào nến thứ Hai ở H12, D, 2D, 3D, W, M và VWAP tuần. Khối lượng là số lần đổi giá (tick) của OANDA.</p>
   </div>
  </div>
 </aside>
@@ -331,20 +341,24 @@ function groupBars(bars, keyFn, endFn, now) {
 }
 function startOf(k, keyFn, t) { return t; } // giữ giờ mở của nến 4h đầu (đủ dùng để vẽ)
 function monthKey(t) { const d = new Date(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+// Vàng (OANDA): phiên tối Chủ nhật theo giờ UTC (sáng thứ Hai giờ Việt Nam) gộp vào thứ Hai,
+// để không sinh nến H12 / D / 2D / 3D lẻ vài giờ và tuần, tháng tính đúng phiên giao dịch.
+function sunToMon(t) { return new Date(t).getUTCDay() === 0 ? (Math.floor(t / DAY) + 1) * DAY : t; }
 function buildFrames(h4, opt, now) {
   const o2 = opt.off2 | 0, o3 = opt.off3 | 0;
+  const bt = opt.sunToMon ? sunToMon : (t => t), K = f => t => f(bt(t));
   const day = t => Math.floor(t / DAY);
   const F = {};
   F.H4 = h4.map(b => ({ t: b.t, T: b.t + H4 - 1, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0, closed: b.t + H4 - 1 < now }));
-  F.H12 = groupBars(h4, t => Math.floor(t / (DAY / 2)), k => (k + 1) * DAY / 2, now);
-  F.D = groupBars(h4, day, k => (k + 1) * DAY, now);
-  F['2D'] = groupBars(h4, t => Math.floor((day(t) - o2) / 2), k => (k * 2 + o2 + 2) * DAY, now);
-  F['3D'] = groupBars(h4, t => Math.floor((day(t) - o3) / 3), k => (k * 3 + o3 + 3) * DAY, now);
+  F.H12 = groupBars(h4, K(t => Math.floor(t / (DAY / 2))), k => (k + 1) * DAY / 2, now);
+  F.D = groupBars(h4, K(day), k => (k + 1) * DAY, now);
+  F['2D'] = groupBars(h4, K(t => Math.floor((day(t) - o2) / 2)), k => (k * 2 + o2 + 2) * DAY, now);
+  F['3D'] = groupBars(h4, K(t => Math.floor((day(t) - o3) / 3)), k => (k * 3 + o3 + 3) * DAY, now);
   // Tuần bắt đầu thứ Hai 00:00 UTC (ngày epoch 4 là thứ Hai)
-  F.W = groupBars(h4, t => Math.floor((day(t) - 4) / 7), k => (k * 7 + 4 + 7) * DAY, now);
-  F.M = groupBars(h4, monthKey, k => Date.UTC(Math.floor(k / 12), k % 12 + 1, 1), now);
+  F.W = groupBars(h4, K(t => Math.floor((day(t) - 4) / 7)), k => (k * 7 + 4 + 7) * DAY, now);
+  F.M = groupBars(h4, K(monthKey), k => Date.UTC(Math.floor(k / 12), k % 12 + 1, 1), now);
   if (opt.h1 && opt.h1.length) F.H1 = opt.h1.map(b => ({ t: b.t, T: b.t + H1 - 1, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0, closed: b.t + H1 - 1 < now }));
-  for (const tf of ['H1', 'H4']) if (F[tf]) F[tf].vw = weeklyVWAP(F[tf], 2, opt.vwAnchor || 0);
+  for (const tf of ['H1', 'H4']) if (F[tf]) F[tf].vw = weeklyVWAP(F[tf], 2, opt.vwAnchor || 0, opt.sunToMon ? sunToMon : null);
   return F;
 }
 
@@ -440,12 +454,12 @@ function clusterSL(bars, i, L, dir, buf) {
 
 // VWAP tuần: giá (cao+thấp)/2 nhân khối lượng, tính lại từ đầu mỗi tuần (thứ Hai 00:00 UTC + anchor ms).
 // Giá trị ở nến i gồm cả nến i (dùng khi nến i đã đóng). Trả { v, up, dn } với dải ±k độ lệch chuẩn.
-function weeklyVWAP(bars, k, anchor) {
-  k = k === undefined ? 2 : k; anchor = anchor || 0;
+function weeklyVWAP(bars, k, anchor, bt) {
+  k = k === undefined ? 2 : k; anchor = anchor || 0; bt = bt || (t => t);
   const n = bars.length, v = new Array(n).fill(NaN), up = new Array(n).fill(NaN), dn = new Array(n).fill(NaN);
   let key = null, s0 = 0, s1 = 0, s2 = 0;
   for (let i = 0; i < n; i++) {
-    const b = bars[i], wk = Math.floor((b.t - anchor - 4 * DAY) / (7 * DAY));
+    const b = bars[i], wk = Math.floor((bt(b.t) - anchor - 4 * DAY) / (7 * DAY));
     if (wk !== key) { key = wk; s0 = s1 = s2 = 0; }
     const x = (b.h + b.l) / 2, w = b.v > 0 ? b.v : 0;
     s0 += w; s1 += w * x; s2 += w * x * x;
@@ -644,10 +658,10 @@ function stats(trs, riskPct) {
   }
   return { n, win: w / n, avg: sum / n, sum, pf: sn > 0 ? sp / sn : Infinity, dd, ret: eq - 1, curve };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { weeklyVWAP, H1, rsiPriceFor, ema, sma, wma, rsi, buildFrames, analyze, forms, alignClosed, backtest, stats, pivots, TFS, STATE_NAME, DAY, H4 };
+if (typeof module !== 'undefined' && module.exports) module.exports = { sunToMon, weeklyVWAP, H1, rsiPriceFor, ema, sma, wma, rsi, buildFrames, analyze, forms, alignClosed, backtest, stats, pivots, TFS, STATE_NAME, DAY, H4 };
 
 </script>
-<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js" integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP" crossorigin="anonymous"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -659,7 +673,7 @@ let myCoins = []; try { myCoins = JSON.parse(LS('nhipCoins') || '[]').map(cleanS
 const saveCoins = () => LS('nhipCoins', JSON.stringify(myCoins));
 const coinLbl = x => { const m = x.match(/^(.+?)(USDT|USDC|FDUSD)$/); return m ? m[1] + ' / ' + m[2] : x; };
 function fillCoins(cur) {
-  const e = $('sym'); cur = cleanSym(cur) || 'BTCUSDT';
+  const e = $('sym'); if (/_/.test(String(cur || ''))) cur = e.dataset.cur || 'BTCUSDT'; cur = cleanSym(cur) || 'BTCUSDT';
   if (!COINS.includes(cur) && !myCoins.includes(cur)) { myCoins.push(cur); saveCoins(); }
   e.innerHTML = COINS.concat(myCoins).map(x => '<option value="' + x + '">' + coinLbl(x) + '</option>').join('')
     + '<option value="+add">+ Thêm coin…</option>' + (myCoins.includes(cur) ? '<option value="+del">− Bỏ ' + coinLbl(cur) + ' khỏi danh sách</option>' : '');
@@ -667,13 +681,21 @@ function fillCoins(cur) {
 }
 fillCoins('BTCUSDT');
 // số chữ số thập phân theo độ lớn giá (coin giá nhỏ cần nhiều số hơn)
-const decOf = v => { const a = Math.abs(v); if (!Number.isFinite(a) || a === 0) return 2; if (a >= 1000) return 1; if (a >= 10) return 2; if (a >= 1) return 4; return Math.min(10, Math.ceil(-Math.log10(a)) + 3); };
+let isGold = false;
+const decOf = v => { if (isGold) return 2; const a = Math.abs(v); if (!Number.isFinite(a) || a === 0) return 2; if (a >= 1000) return 1; if (a >= 10) return 2; if (a >= 1) return 4; return Math.min(10, Math.ceil(-Math.log10(a)) + 3); };
 const NUM = ['vwBuf','rsiLen','len9','len45','confirm','gapMin','conv1','conv2','typDefault','off2','off3','pivotK','slLen','slBuf','minRisk','tpMinR','tpFixR','tpLook','tpPivotK','beR','trailLen','fee','riskPct','maxHold','cap','capRisk'];
 const CK = ['h1Agree','h4Agree','oneAtATime','dedupe','fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol','showVw','showVwB','vwTrail'];
 const SEL = ['tfSet','h1Group','slModeLow','vwLine','vwWrong','sideOnly','line9Type','wFilter','tpMode','from','to','mkt','sym'];
 const DEF = {}; for (const i of NUM.concat(SEL)) DEF[i] = $(i).value; for (const i of CK) DEF[i] = $(i).checked;
 let ui = { theme: 'dark', split: true, tfL: 'H4', tfR: 'D', pos: null };
 try { const s = JSON.parse(LS('nhipSet') || '{}'); for (const k in s.f || {}) { const e = $(k); if (!e) continue; if (k === 'sym') { fillCoins(s.f[k]); continue; } if (e.type === 'checkbox') e.checked = s.f[k]; else e.value = s.f[k]; } Object.assign(ui, s.ui || {}); } catch (e) {}
+// Thị trường OANDA chỉ có vàng XAU_USD; đổi lại Binance thì về coin đang chọn trước đó
+function setSymList() {
+  const gold = $('mkt').value === 'oanda'; isGold = gold; $('bOa').hidden = !gold;
+  if (gold) { $('sym').innerHTML = '<option value="XAU_USD">XAU / USD</option>'; $('sym').value = 'XAU_USD'; }
+  else if ($('sym').value === 'XAU_USD' || !$('sym').value) fillCoins($('sym').dataset.cur || 'BTCUSDT');
+}
+setSymList();
 function saveSet() { const f = {}; for (const i of NUM.concat(SEL)) f[i] = $(i).value; for (const i of CK) f[i] = $(i).checked; LS('nhipSet', JSON.stringify({ f, ui })); }
 function params() {
   const n = i => +$(i).value;
@@ -739,11 +761,41 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { $('mSet').classList
 // ---------- dữ liệu ----------
 let h4 = [], demo = false, F = null, AN = null, FV = {}, live = false, ws = null, wsTimer = null;
 const mkt = () => $('mkt').value;
-const sym = () => { const v = cleanSym($('sym').value); return v.length >= 5 ? v : ($('sym').dataset.cur || 'BTCUSDT'); };
+const sym = () => { if (mkt() === 'oanda') return 'XAU_USD'; const v = cleanSym($('sym').value); return v.length >= 5 ? v : ($('sym').dataset.cur || 'BTCUSDT'); };
 const cacheKey = () => 'nhipData:' + mkt() + ':' + sym();
 function conn(txt, cls) { $('conn').className = cls || ''; $('conn').lastElementChild.textContent = txt; }
 const HOSTS = { spot: ['https://api.binance.com/api/v3/klines', 'https://data-api.binance.vision/api/v3/klines'], fut: ['https://fapi.binance.com/fapi/v1/klines'] };
+// ---------- OANDA (vàng) ----------
+const OA_HOST = { practice: 'https://api-fxpractice.oanda.com', live: 'https://api-fxtrade.oanda.com' };
+let oa = { env: 'practice', token: '' };
+try { const s = JSON.parse(localStorage.getItem('nhipOanda') || '{}'); if (s.env in OA_HOST) oa.env = s.env; if (typeof s.token === 'string') oa.token = s.token; } catch (e) {}
+$('oaEnv').value = oa.env;
+const oaMsg = t => { $('oaMsg').textContent = t; };
+const oaHas = () => oa.token ? 'Đã có token ' + (oa.env === 'live' ? 'live' : 'practice') + ' (…' + oa.token.slice(-4) + ')' : 'Chưa có token';
+async function fetchOanda(start, onProg, iv) {
+  if (!oa.token) throw new Error('chưa có token OANDA');
+  const g = iv === '1h' ? 'H1' : 'H4', out = []; let t = start;
+  for (let guard = 0; guard < 400; guard++) {
+    const url = OA_HOST[oa.env] + '/v3/instruments/XAU_USD/candles?price=M&granularity=' + g + '&count=5000&dailyAlignment=0&alignmentTimezone=UTC&from=' + encodeURIComponent(new Date(t).toISOString());
+    let r;
+    try { r = await fetch(url, { headers: { Authorization: 'Bearer ' + oa.token }, cache: 'no-store' }); }
+    catch (e) { throw new Error('trình duyệt không gọi được OANDA (mạng hoặc CORS)'); }
+    if (r.status === 401) throw new Error('OANDA từ chối token (sai token, hoặc token ' + (oa.env === 'live' ? 'live' : 'practice') + ' không hợp với loại tài khoản đã chọn)');
+    if (!r.ok) { let m = ''; try { m = (await r.json()).errorMessage || ''; } catch (e) {} throw new Error('OANDA HTTP ' + r.status + (m ? ': ' + m : '')); }
+    const j = await r.json(), a = Array.isArray(j.candles) ? j.candles : null; if (!a) throw new Error('dữ liệu OANDA lạ');
+    let lastT = -1;
+    for (const c of a) {
+      const m = c.mid, tt = Date.parse(String(c.time).slice(0, 19) + 'Z'); if (!m || !Number.isFinite(tt)) continue;
+      out.push({ t: tt, o: +m.o, h: +m.h, l: +m.l, c: +m.c, v: +c.volume || 0 }); lastT = tt;
+    }
+    onProg && onProg(out.length);
+    if (a.length < 5000 || lastT < t) break;
+    t = lastT + 1;
+  }
+  return out;
+}
 async function fetchKlines(start, onProg, iv) {
+  if (mkt() === 'oanda') return fetchOanda(start, onProg, iv);
   let err = null;
   for (const url of HOSTS[mkt()]) {
     try {
@@ -794,9 +846,15 @@ async function load() {
   const wantL = ui.tfL === 'H1', wantR = ui.tfR === 'H1';
   demo = false; h1 = []; showDemo(false); stopWs();
   P.L.trades = null; P.R.trades = null; $('bHide').hidden = true; // lệnh backtest cũ thuộc coin trước
-  h4 = cacheLoad();
+  h4 = cacheLoad(); showBox(mkt() === 'oanda' ? 'oa' : 'bn');
+  if (mkt() === 'oanda' && !oa.token) {
+    live = false; $('bOaClose').hidden = !h4.length; oaMsg(oaHas());
+    if (h4.length) { conn('Dữ liệu vàng đã lưu tới ' + fmtT(h4[h4.length - 1].t + H4) + '. Cần token OANDA để cập nhật', 'bad'); recompute(); }
+    else conn('Cần token OANDA để lấy nến vàng', 'bad');
+    $('overlay').style.display = 'grid'; return;
+  }
   if (h4.length) { conn('Dữ liệu đã lưu, đang lấy phần mới…'); recompute(); }
-  else conn('Đang lấy nến 4 giờ ' + sym() + ' từ 2017…');
+  else conn('Đang lấy nến 4 giờ ' + sym() + ' từ 2017' + (mkt() === 'oanda' ? ' (OANDA)' : '') + '…');
   try {
     const nw = await fetchKlines(h4.length ? h4[h4.length - 1].t : Date.UTC(2017, 0, 1), n => conn('Đang lấy nến 4 giờ: ' + (h4.length + n) + ' nến…'));
     if (!nw.length && !h4.length) throw new Error('không có nến');
@@ -805,7 +863,8 @@ async function load() {
     if (wantL || wantR) loadH1().then(ok => { if (!ok || !F.H1) return; if (wantL) { ui.tfL = P.L.tf = 'H1'; markTf(); drawPane(P.L); } if (wantR) { ui.tfR = P.R.tf = 'H1'; drawPane(P.R); } });
   } catch (e) {
     live = false;
-    if (h4.length) conn('Không lấy được phần mới (' + e.message + '). Dữ liệu tới ' + fmtT(h4[h4.length - 1].t + H4), 'bad');
+    if (mkt() === 'oanda') { conn('Không lấy được nến vàng: ' + e.message, 'bad'); oaMsg('Lỗi: ' + e.message + '. ' + oaHas() + '.'); $('bOaClose').hidden = !h4.length; if (h4.length) recompute(); $('overlay').style.display = 'grid'; }
+    else if (h4.length) conn('Không lấy được phần mới (' + e.message + '). Dữ liệu tới ' + fmtT(h4[h4.length - 1].t + H4), 'bad');
     else { conn('Không lấy được dữ liệu Binance ở đây', 'bad'); $('overlay').style.display = 'grid'; }
   }
 }
@@ -813,6 +872,7 @@ function stopWs() { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {
 let pend = null, pend1 = null, thr = null, wsFail = 0, pollId = null;
 function startWs() {
   stopWs();
+  if (mkt() === 'oanda') { conn('Vàng OANDA ' + (oa.env === 'live' ? 'live' : 'practice') + ', cập nhật mỗi 30 giây', 'ok'); poll(); return; }
   const s = sym().toLowerCase(), base = mkt() === 'fut' ? 'wss://fstream.binance.com' : 'wss://stream.binance.com:9443';
   const url = h1.length ? base + '/stream?streams=' + s + '@kline_4h/' + s + '@kline_1h' : base + '/ws/' + s + '@kline_4h';
   try { ws = new WebSocket(url); } catch (e) { conn('Cập nhật mỗi 30 giây (không mở được WebSocket)', 'ok'); poll(); return; }
@@ -830,7 +890,19 @@ function flush() {
 }
 function poll() { clearInterval(pollId); pollId = setInterval(async () => { if (!live || demo || document.hidden) return; try { h4 = merge(h4, await fetchKlines(h4[h4.length - 1].t)); cacheSave(); if (h1.length) h1 = merge(h1, await fetchKlines(h1[h1.length - 1].t, null, '1h')); recompute(true); } catch (e) {} }, 30000); }
 function showDemo(v) { for (const e of document.querySelectorAll('.demo')) e.style.display = v ? 'block' : 'none'; }
-function synth() {
+function synth(gold) {
+  if (gold) { // vàng giả lập: nghỉ thứ Bảy, Chủ nhật chỉ có nến 20:00 UTC (phiên mở tối Chủ nhật)
+    let s = 11; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const g = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / Math.sqrt(0.5); };
+    const out = [], t1 = Date.now(); let p = 1250, mu = 0, left = 0;
+    for (let t = Date.UTC(2017, 0, 2); t < t1; t += H4) {
+      const d = new Date(t), wd = d.getUTCDay(), hr = d.getUTCHours(); if (wd === 6 || (wd === 0 && hr < 20)) continue;
+      if (left-- <= 0) { mu = (rnd() - 0.45) * 0.0012; left = 100 + rnd() * 600; }
+      const o = p, c = o * Math.exp(mu - 0.0004 * Math.log(o / 2000) + 0.004 * g());
+      out.push({ t, o, h: Math.max(o, c) * (1 + Math.abs(g()) * 0.0012), l: Math.min(o, c) * (1 - Math.abs(g()) * 0.0012), c, v: 2000 + rnd() * 20000 }); p = c;
+    }
+    return out;
+  }
   let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   const g = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / Math.sqrt(0.5); };
   const out = [], t1 = Date.now(); let p = 4000, mu = 0, left = 0;
@@ -841,7 +913,7 @@ function synth() {
   }
   return out;
 }
-function useDemo() { stopWs(); demo = true; h1 = []; live = false; h4 = synth(); showDemo(true); $('overlay').style.display = 'none'; conn('Dữ liệu giả lập, không phải giá thật', 'bad'); recompute(); }
+function useDemo() { stopWs(); demo = true; h1 = []; live = false; h4 = synth(mkt() === 'oanda'); showDemo(true); $('overlay').style.display = 'none'; conn('Dữ liệu giả lập, không phải giá thật', 'bad'); recompute(); }
 async function readFiles(files) {
   let all = [];
   for (const f of files) {
@@ -849,7 +921,7 @@ async function readFiles(files) {
     try {
       const j = JSON.parse(txt);
       if (j && Array.isArray(j.bars)) { rows = j.bars.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] || 0 }));
-        if (j.symbol) fillCoins(j.symbol); if (j.market === 'spot' || j.market === 'fut') $('mkt').value = j.market;
+        if (j.market === 'spot' || j.market === 'fut' || j.market === 'oanda') $('mkt').value = j.market; if (j.symbol) fillCoins(j.symbol); setSymList();
         if (j.settings) { for (const k in j.settings) { const e = $(k); if (!e || e.type === 'file') continue; if (e.type === 'checkbox') e.checked = !!j.settings[k]; else e.value = String(j.settings[k]); } } }
       else if (Array.isArray(j)) rows = j.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] || 0 }));
     } catch (e) {
@@ -883,7 +955,32 @@ $('sym').addEventListener('change', async () => {
     fillCoins(x); saveSet(); load(); return;
   }
   fillCoins(e.value); saveSet(); load();
-}); $('mkt').addEventListener('change', () => { saveSet(); load(); });
+}); $('mkt').addEventListener('change', () => { setSymList(); saveSet(); load(); });
+// ô token OANDA
+function showBox(w) { $('oaBox').hidden = w !== 'oa'; $('bnBox').hidden = w !== 'bn'; }
+$('bOa').onclick = () => { showBox('oa'); oaMsg(oaHas()); $('bOaClose').hidden = !h4.length; $('overlay').style.display = 'grid'; };
+$('bOaClose').onclick = () => { $('overlay').style.display = 'none'; };
+$('bDemo2').onclick = useDemo;
+$('bOaGo').onclick = () => {
+  const v = $('oaToken').value.trim().replace(/^Bearer\s+/i, ''); oa.env = $('oaEnv').value in OA_HOST ? $('oaEnv').value : 'practice';
+  if (v) oa.token = v; if (!oa.token) { oaMsg('Dán token vào ô trước đã.'); return; }
+  $('oaToken').value = '';
+  try { if ($('oaRemember').checked) localStorage.setItem('nhipOanda', JSON.stringify(oa)); else localStorage.removeItem('nhipOanda'); } catch (e) {}
+  oaMsg(oaHas() + ($('oaRemember').checked ? ', đã nhớ trên máy này' : ', chỉ dùng đến khi đóng trang') + '. Đang tải nến…'); load();
+};
+$('bOaDel').onclick = () => {
+  oa.token = ''; $('oaToken').value = ''; try { localStorage.removeItem('nhipOanda'); } catch (e) {}
+  if (mkt() === 'oanda') { stopWs(); live = false; conn('Đã xóa token, không cập nhật nến vàng nữa', 'bad'); }
+  oaMsg('Đã xóa token khỏi trang và khỏi bộ nhớ trình duyệt trên máy này.');
+};
+$('bOaTest').onclick = async () => {
+  const host = OA_HOST[$('oaEnv').value] || OA_HOST.practice, u = host + '/v3/instruments/XAU_USD/candles?granularity=H4&count=1';
+  oaMsg('Đang kiểm tra ' + host + '…');
+  let reach = false; try { await fetch(u, { mode: 'no-cors', cache: 'no-store' }); reach = true; } catch (e) {}
+  if (!reach) { oaMsg('Trình duyệt không tới được ' + host + ' (mạng hoặc tường lửa chặn).'); return; }
+  try { const r = await fetch(u, { headers: { Authorization: 'Bearer kiem-tra-cors' }, cache: 'no-store' }); oaMsg('Trình duyệt gọi được OANDA từ trang này (CORS cho phép; máy chủ trả mã ' + r.status + (r.status === 401 ? ' vì token kiểm tra là giả' : '') + '). Dán token thật để tải nến.'); }
+  catch (e) { oaMsg('Tới được ' + host + ' nhưng OANDA không cho trang web gọi kèm token (bị chặn CORS). Cần cách khác để lấy nến.'); }
+};
 if (window.claude) { $('bSave').disabled = true; $('bSave').title = 'Trong Claude không tải tệp về được; dùng bản HTML trên máy tính.'; }
 $('bSave').onclick = () => {
   const f = {}; for (const i of NUM.concat(SEL)) f[i] = $(i).value; for (const i of CK) f[i] = $(i).checked;
@@ -897,7 +994,7 @@ for (const i of ['rsiLen', 'len9', 'len45', 'line9Type', 'confirm', 'gapMin', 'c
 function recompute(tick) {
   if (!h4.length) return;
   const p = params();
-  F = buildFrames(h4, Object.assign({}, p, { h1: !demo && h1.length ? h1 : null }), Date.now()); AN = {};
+  F = buildFrames(h4, Object.assign({}, p, { h1: !demo && h1.length ? h1 : null, sunToMon: mkt() === 'oanda' }), Date.now()); AN = {};
   if (!F.H1) { if (P.L.tf === 'H1') { P.L.tf = ui.tfL = 'H4'; markTf(); } if (P.R.tf === 'H1') P.R.tf = ui.tfR = 'D'; }
   for (const tf of tfList()) { FV[tf] = F[tf].filter(b => b.closed); AN[tf] = analyze(FV[tf], p); }
   const last = h4[h4.length - 1], dOpen = F.D[F.D.length - 1].o;
@@ -938,7 +1035,7 @@ function mkChart(p) {
     grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } }, rightPriceScale: { borderColor: c.bord, minimumWidth: 72 },
     timeScale: { timeVisible: true, borderColor: c.bord, rightOffset: 6 }, crosshair: { mode: 0 },
     watermark: { visible: true, text: '', color: c.wm, fontSize: 30, horzAlign: 'center', vertAlign: 'center' },
-    localization: { priceFormatter: v => { const d = Math.abs(v) >= 1000 ? 1 : Math.max(2, decOf(v)); return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); } } });
+    localization: { priceFormatter: v => { const d = isGold ? 2 : Math.abs(v) >= 1000 ? 1 : Math.max(2, decOf(v)); return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); } } });
   const vl = (cl, w, st) => ch.addLineSeries({ color: cl, lineWidth: w, lineStyle: st, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   p.sVw = vl('#ab47bc', 2, 0); p.sVu = vl('rgba(171,71,188,.55)', 1, 2); p.sVd = vl('rgba(171,71,188,.55)', 1, 2);
   p.sC = ch.addCandlestickSeries({ upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false });
@@ -973,7 +1070,7 @@ function drawPane(p, tick) {
   const tf = p.tf, bars = F[tf], A = AN[tf], nv = FV[tf].length, prm = params(), c = col();
   const same = tick && p.bars && p.bars.length === bars.length && p.bars[0].t === bars[0].t;
   p.bars = bars; p.full = analyze(bars, prm);
-  p.vw = ['H1', 'H4', 'H12', 'D'].includes(tf) ? (bars.vw || weeklyVWAP(bars, 2, 0)) : null;
+  p.vw = ['H1', 'H4', 'H12', 'D'].includes(tf) ? (bars.vw || weeklyVWAP(bars, 2, 0, isGold ? sunToMon : null)) : null;
   p.ix = new Map(bars.map((b, i) => [tt(b.t), i]));
   if (!p.chart) { legend(p); return; }
   const cd = b => ({ time: tt(b.t), open: b.o, high: b.h, low: b.l, close: b.c });
