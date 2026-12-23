@@ -1280,6 +1280,13 @@ $('bRun').onclick = async () => {
       const f1 = v => (v >= 0 ? '+' : '') + fx(v, 1);
       $('btSplit').innerHTML += '<br><b>Thử biến thể I3 (giữ thuận W, 2% mỗi nhịp), chia 2020–2023 để chỉnh, 2024–nay để kiểm, R tính theo 2%:</b>' + rowsG.map(o => '<br>' + o.k + ': chỉnh ' + o.a.n + ' lệnh, ' + f1(o.a.sum) + 'R, sụt ' + fx(o.a.dd, 1) + 'R | kiểm ' + o.b.n + ' lệnh, ' + f1(o.b.sum) + 'R, sụt ' + fx(o.b.dd, 1) + 'R').join('');
     }
+    if (tfs.length === 1 && tfs[0] === 'H4w3') {
+      const tr = trades.filter(t => t.tf === 'H4w3'), t0 = Math.max(p.from, h4[0].t), t1 = Number.isFinite(p.to) ? p.to : Date.now(), yrs = (t1 - t0) / (365.25 * 864e5);
+      let ls = 0, cur = 0; for (const t of tr) { cur = t.r < 0 ? cur + 1 : 0; ls = Math.max(ls, cur); }
+      const evs = []; for (const t of tr) { evs.push([t.et, t.w || 1], [t.xt, -(t.w || 1)]); } evs.sort((u, v) => u[0] - v[0] || u[1] - v[1]); let o = 0, om = 0; for (const [, d] of evs) { o += d; om = Math.max(om, o); }
+      const lad = [2, 3, 4, 5, 6].map(rp => { const s = stats(tr, rp / 100), m = {}; for (const t of tr) { const y = new Date(t.xt).getUTCFullYear(); (m[y] = m[y] || []).push(t); } let wy = null, wv = Infinity; for (const y in m) { const v = stats(m[y], rp / 100).ret; if (v < wv) { wv = v; wy = y; } } const cagr = Math.pow(Math.max(1 + s.ret, 1e-9), 1 / yrs) - 1; return '<br>' + rp + '% mỗi nhịp: lời TB ' + fx(cagr * 100, 1) + '%/năm, tổng ' + (s.ret >= 0 ? '+' : '') + fx(s.ret * 100, 0) + '%, sụt sâu nhất ' + fx(s.dd * 100, 1) + '%, năm tệ nhất ' + wy + ' ' + (wv >= 0 ? '+' : '') + fx(wv * 100, 1) + '%, rủi ro mở cùng lúc tối đa ' + fx(om * rp, 1) + '%'; });
+      $('btSplit').innerHTML += '<br><b>Thử mức rủi ro (cùng các lệnh trên, lãi kép theo thứ tự đóng lệnh; chuỗi thua dài nhất ' + ls + ' lệnh liền):</b>' + lad.join('');
+    }
     $('btInfo').textContent = trades.length + ' lệnh đã đóng · ' + fmtD(Math.max(p.from, h4[0].t)) + ' tới ' + (Number.isFinite(p.to) ? fmtD(p.to) : 'nay') + (demo ? ' · DỮ LIỆU GIẢ LẬP' : '');
     pick($('btTable').tBodies[0].rows[0]);
   }, 20);
