@@ -219,8 +219,8 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
   <p class="note">H4 vào lệnh khi có form trên H4 và N1 (H12 + D) cùng chiều; H12 khi có form trên H12 và N2 (2D + 3D) cùng chiều; H1 khi có form trên H1 và nhóm lớn chọn ở dưới cùng chiều. "H4 vào bằng tín hiệu H1": H12 và D cùng chiều, H1 cùng chiều và có form trên H1 thì vào lệnh; không cần 2D, 3D, W; SL, TP và dời SL theo nến H4. Mỗi điểm giữ một lệnh một lúc, nên cùng lúc có thể mở nhiều lệnh (bật "Mỗi khung chỉ giữ 1 lệnh" để tránh). Vào ở giá mở nến sau tín hiệu. Bấm một dòng để xem đường vốn; bấm "Xem trên biểu đồ" để thấy lệnh trên biểu đồ trái.</p>
   <h3>Thông số</h3>
   <div class="set">
-   <label for="preset">Phương án mẫu</label><select id="preset"><option value="">Chọn để điền sẵn…</option><option value="def">Mặc định của trang (như G)</option><option value="A">A · Chỉ điểm 3, SL cụm 15 nến</option><option value="B">B · Điểm 2 và 3, SL cụm 15 nến</option><option value="C">C · Cả 3 điểm, SL cụm 20 nến</option><option value="D">D · Chỉ điểm 3, SL cụm 20 nến, TP 3R</option><option value="E">E · Như A, lệnh H4 chỉ vào khi giá đúng phía VWAP tuần</option><option value="F">F · Như D, lệnh H4 chỉ vào khi giá đúng phía VWAP tuần</option><option value="G">G · Điểm 2 và 3, chốt 50% ở TP1, SL về giá vào, còn lại tới TP2</option><option value="H">H · Như G, thêm dời SL theo cụm 5 nến sau TP1 (Claude thêm)</option><option value="I">I · Theo W: H12 + 2D cùng chiều W, vào khi H4 có form điểm 2 và 3, chốt như G</option></select>
-   <label for="tfSet">Khung vào lệnh</label><select id="tfSet"><option value="H4,H12">H4 và H12</option><option value="H4">Chỉ H4</option><option value="H12">Chỉ H12</option><option value="H1">Chỉ H1</option><option value="H1,H4">H1 và H4</option><option value="H1,H4,H12">H1, H4 và H12</option><option value="H4w">H4 theo W: H12 + 2D cùng chiều W, form H4</option><option value="H4wm">H4 theo W và M: H12 + 2D cùng chiều, form H4</option><option value="H4x" selected>H4 vào bằng tín hiệu H1</option><option value="H4x,H12">H4 vào bằng H1, và H12</option><option value="H4x,H4">H4 vào bằng H1, và H4 thường</option></select>
+   <label for="preset">Phương án mẫu</label><select id="preset"><option value="">Chọn để điền sẵn…</option><option value="def">Mặc định của trang (như G)</option><option value="A">A · Chỉ điểm 3, SL cụm 15 nến</option><option value="B">B · Điểm 2 và 3, SL cụm 15 nến</option><option value="C">C · Cả 3 điểm, SL cụm 20 nến</option><option value="D">D · Chỉ điểm 3, SL cụm 20 nến, TP 3R</option><option value="E">E · Như A, lệnh H4 chỉ vào khi giá đúng phía VWAP tuần</option><option value="F">F · Như D, lệnh H4 chỉ vào khi giá đúng phía VWAP tuần</option><option value="G">G · Điểm 2 và 3, chốt 50% ở TP1, SL về giá vào, còn lại tới TP2</option><option value="H">H · Như G, thêm dời SL theo cụm 5 nến sau TP1 (Claude thêm)</option><option value="I">I · Theo W: H12 + 2D cùng chiều W, vào khi H4 có form điểm 2 và 3, chốt như G</option><option value="I2">I2 · Như I, nhưng W tính hướng sớm: sau pha xa, RSI tuần cắt đường 9 vào giữa 9 và 45</option></select>
+   <label for="tfSet">Khung vào lệnh</label><select id="tfSet"><option value="H4,H12">H4 và H12</option><option value="H4">Chỉ H4</option><option value="H12">Chỉ H12</option><option value="H1">Chỉ H1</option><option value="H1,H4">H1 và H4</option><option value="H1,H4,H12">H1, H4 và H12</option><option value="H4w">H4 theo W: H12 + 2D cùng chiều W, form H4</option><option value="H4w2">H4 theo W sớm: W cắt lên/xuống đường 9 sau pha xa, H12 + 2D cùng chiều, form H4</option><option value="H4wm">H4 theo W và M: H12 + 2D cùng chiều, form H4</option><option value="H4x" selected>H4 vào bằng tín hiệu H1</option><option value="H4x,H12">H4 vào bằng H1, và H12</option><option value="H4x,H4">H4 vào bằng H1, và H4 thường</option></select>
    <label for="h1Group">Nhóm lớn cho H1</label><select id="h1Group"><option value="N1" selected>N1 (H12 + D)</option><option value="H4">H4</option><option value="H4N1">H4 và N1</option></select>
    <label for="h1Agree">H4 vào bằng H1: cần H1 cùng chiều</label><span class="ck"><input id="h1Agree" type="checkbox" checked></span>
    <label for="h4Agree">H4 vào bằng H1: cần thêm H4 cùng chiều</label><span class="ck"><input id="h4Agree" type="checkbox"></span>
@@ -438,6 +438,27 @@ function alignClosed(small, big) {
   for (let i = 0; i < small.length; i++) { while (j + 1 < big.length && big[j + 1].T <= small[i].T) j++; idx[i] = j; }
   return idx;
 }
+// Hướng "sớm" (dùng cho W ở phương án I2): sau pha xa (RSI dưới cả đường 9 và 45), RSI cắt lên đường 9 và nằm giữa 9 và 45 thì tính là lên ngay;
+// đối xứng cho chiều xuống. Giữ hướng cho tới tín hiệu sớm ngược lại hoặc khi hướng thường (RSI qua WMA45 đủ số nến) đổi.
+function earlySide(A) {
+  const { R, E, W, side } = A, n = R.length, out = new Array(n).fill(0);
+  let d = 0, farDn = false, farUp = false, prev = 0;
+  for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(W[i]) || !Number.isFinite(E[i])) continue;
+    if (side[i] !== prev) { if (prev !== 0 || d === 0) d = side[i]; prev = side[i]; }
+    const lo = Math.min(E[i], W[i]), hi = Math.max(E[i], W[i]);
+    if (R[i] < lo) farDn = true;
+    if (R[i] > hi) farUp = true;
+    if (i > 0 && Number.isFinite(E[i - 1])) {
+      const mid = R[i] > lo && R[i] < hi;
+      if (farDn && mid && R[i] > E[i] && R[i - 1] <= E[i - 1]) { d = 1; farDn = false; farUp = false; }
+      else if (farUp && mid && R[i] < E[i] && R[i - 1] >= E[i - 1]) { d = -1; farUp = false; farDn = false; }
+    }
+    out[i] = d;
+  }
+  return out;
+}
+
 function groupDir(a, b) { return a === b ? a : 0; }
 
 function pivots(bars, k) {
@@ -479,14 +500,14 @@ function backtest(F, AN, p) {
   const h1g = { H4: ['H4'], N1: ['H12', 'D'], H4N1: ['H4', 'H12', 'D'] }[p.h1Group || 'H4'] || ['H4'];
   // [tên dòng, nhóm phải cùng chiều, khung nến vào lệnh, khung lớn bắt buộc cùng chiều]
   // H4w: theo xu hướng W, H12 + 2D cùng chiều W, vào khi H4 có form. H4wm: thêm M cùng chiều (cách hiểu "từ tuần trở lên" của Claude).
-  const plan = [['H1', h1g], ['H4', ['H12', 'D']], ['H12', ['2D', '3D']], ['H4w', ['H12', '2D'], 'H4', ['W']], ['H4wm', ['H12', '2D'], 'H4', ['W', 'M']]];
+  const plan = [['H1', h1g], ['H4', ['H12', 'D']], ['H12', ['2D', '3D']], ['H4w', ['H12', '2D'], 'H4', ['W']], ['H4wm', ['H12', '2D'], 'H4', ['W', 'M']], ['H4w2', ['H12', '2D'], 'H4', ['W~']]];
   const want = p.tfSet ? String(p.tfSet).split(',') : (p.tfOnly && p.tfOnly !== 'both' ? [p.tfOnly] : ['H4', 'H12']);
   if (want.includes('H4x') && F.H1 && AN.H1 && F.H4 && AN.H4) btH4x(F, AN, p, out);
   for (const [tf, grp, srcTf, must] of plan) {
     const src = srcTf || tf;
     if (!want.includes(tf) || !F[src] || !AN[src]) continue;
     const bars = F[src].filter(b => b.closed), A = AN[src], n = bars.length;
-    const req = (must || []).filter(x => F[x] && AN[x]).map(x => ({ ix: alignClosed(bars, F[x]), side: AN[x].side }));
+    const req = (must || []).map(m => [m.replace('~', ''), m.endsWith('~')]).filter(([x]) => F[x] && AN[x]).map(([x, early]) => ({ ix: alignClosed(bars, F[x]), side: early ? earlySide(AN[x]) : AN[x].side }));
     let freeAt = -1; const taken = {};
     const big = grp.concat('W').map(x => ({ x, ix: alignClosed(bars, F[x]), side: AN[x].side }));
     const ng = grp.length;
@@ -790,6 +811,7 @@ const PRESET = { A: { ...OLD0, pt1: false, pt2: false, pt3: true, slLen: 15 }, B
   E: { ...OLD0, pt1: false, pt2: false, pt3: true, slLen: 15, slModeLow: 'vwap', vwLine: 'filter' }, F: { ...OLD0, pt1: false, pt2: false, pt3: true, slLen: 20, tpMode: 'fixed', tpFixR: 3, slModeLow: 'vwap', vwLine: 'filter' },
   G: { tfSet: 'H4x', pt1: false, pt2: true, pt3: true, slLen: 20, tpMode: 'swing', partOn: true, partPct: 50, beOn: false, trailOn: false, slModeLow: 'vwap', vwLine: 'filter' },
   H: { tfSet: 'H4x', pt1: false, pt2: true, pt3: true, slLen: 20, tpMode: 'swing', partOn: true, partPct: 50, beOn: false, trailOn: true, trailLen: 5, slModeLow: 'vwap', vwLine: 'filter' },
+  I2: { tfSet: 'H4w2', pt1: false, pt2: true, pt3: true, slLen: 20, tpMode: 'swing', partOn: true, partPct: 50, beOn: false, trailOn: false, slModeLow: 'vwap', vwLine: 'filter' },
   I: { tfSet: 'H4w', pt1: false, pt2: true, pt3: true, slLen: 20, tpMode: 'swing', partOn: true, partPct: 50, beOn: false, trailOn: false, slModeLow: 'vwap', vwLine: 'filter' }, def: {} };
 $('preset').addEventListener('change', () => {
   const v = PRESET[$('preset').value]; if (!v) return;
@@ -1210,7 +1232,7 @@ function pickSL(v) {
 
 // ---------- backtest ----------
 let trades = [], selKey = null, selTr = [];
-const tfName = tf => ({ H4x: 'H4 (tín hiệu H1)', H4w: 'H4 theo W (H12 + 2D)', H4wm: 'H4 theo W và M (H12 + 2D)' })[tf] || tf;
+const tfName = tf => ({ H4x: 'H4 (tín hiệu H1)', H4w: 'H4 theo W (H12 + 2D)', H4wm: 'H4 theo W và M (H12 + 2D)', H4w2: 'H4 theo W sớm (H12 + 2D)' })[tf] || tf;
 const selFilter = k => t => t.tf === k.tf && (k.dir === 0 || t.dir === k.dir) && (k.pt === 0 || t.pt === k.pt);
 $('bRun').onclick = async () => {
   if (!F) { $('btInfo').textContent = 'Chưa có dữ liệu.'; return; }
