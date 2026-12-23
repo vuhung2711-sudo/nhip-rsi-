@@ -170,7 +170,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
   </div>
   <div data-p="note" hidden>
    <div class="card"><h3>6 trạng thái nhịp RSI</h3><ul class="st" id="stList"></ul>
-    <p class="note">Nhịp bắt đầu khi RSI cắt đường 45 và đi một chiều 1 → 2 → 3 (hoặc 4 → 5 → 6). RSI chạm qua đường 45 chỉ 1–2 nến rồi quay lại thì coi là nhiễu. 2: RSI &gt; đường 9 &gt; đường 45, hai đường cách ít nhất 3 điểm. 3: RSI cắt ngược đường 9 khi hai đường đã co lại dưới 85% lúc xa nhất, hoặc co dưới 60%.</p></div>
+    <p class="note">Nhịp bắt đầu khi RSI cắt đường 45 và đi một chiều 1 → 2 → 3 (hoặc 4 → 5 → 6). Chiều đổi ngay ở nến đóng đầu tiên RSI cắt qua đường 45 (ô "Số nến xác nhận đổi chiều" = 1; tăng lên nếu muốn lọc nhiễu). 2: RSI &gt; đường 9 &gt; đường 45, hai đường cách ít nhất 3 điểm. 3: RSI cắt ngược đường 9 khi hai đường đã co lại dưới 85% lúc xa nhất, hoặc co dưới 60%.</p></div>
    <div class="card"><h3>Ting</h3><p class="note" style="margin:0">Lần đầu RSI cắt lên đường 9 trong nhịp xuống (Xuống 1/2 hoặc Xuống lâu).</p></div>
    <div class="card"><h3>Form vào lệnh</h3><p class="note" style="margin:0">Mua: 1 = RSI tạo đáy khi nằm dưới cả đường 9 và 45. 2 = RSI cắt lên vào giữa hai đường. 3 = RSI vượt lên trên cả hai. Bán là ngược lại. Lệnh H4 cần nhóm N1 (H12 + D) cùng chiều, lệnh H12 cần nhóm N2 (2D + 3D) cùng chiều. W là mốc thuận / ngược, M là bối cảnh.</p></div>
    <div class="card"><h3>Mốc giá RSI trên trục giá</h3><p class="note" style="margin:0">Giá đóng nến đang chạy cần đạt để RSI chạm 70, đường 9, đường 45, 30.</p></div>
@@ -193,7 +193,7 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
   </div>
   <h3>6 trạng thái</h3>
   <div class="set">
-   <label for="confirm">Số nến xác nhận đổi chiều</label><input id="confirm" type="number" min="1" max="10" value="3">
+   <label for="confirm">Số nến xác nhận đổi chiều</label><input id="confirm" type="number" min="1" max="10" value="1">
    <label for="gapMin">Khoảng 9–45 tối thiểu cho "1/2"</label><input id="gapMin" type="number" step="0.5" value="3">
    <label for="conv1">Co lại khi cắt đường 9 (% lúc xa nhất)</label><input id="conv1" type="number" value="85">
    <label for="conv2">Co lại rõ (% lúc xa nhất)</label><input id="conv2" type="number" value="60">
@@ -763,6 +763,8 @@ setSymList();
 function saveSet() { const f = {}; for (const i of NUM.concat(SEL)) f[i] = $(i).value; for (const i of CK) f[i] = $(i).checked; LS('nhipSet', JSON.stringify({ f, ui })); }
 // 23/12/2026: mặc định backtest đổi sang phương án G; áp một lần cho cài đặt đã lưu từ trước
 if (ui.defVer !== 'G1') { for (const i of ['pt1', 'pt2', 'pt3', 'slLen', 'tpMode', 'partOn', 'partPct', 'beOn', 'trailOn', 'tfSet', 'slModeLow', 'vwLine']) { const e = $(i); if (e.type === 'checkbox') e.checked = DEF[i]; else e.value = DEF[i]; } $('slLenBt').value = $('slLen').value; ui.defVer = 'G1'; saveSet(); }
+// 23/12/2026: bỏ luật đổi chiều sau 3 nến đóng, đổi chiều ngay nến đầu tiên; áp một lần cho cài đặt đã lưu
+if (ui.cfVer !== 'C1') { $('confirm').value = '1'; ui.cfVer = 'C1'; saveSet(); }
 function params() {
   const n = i => +$(i).value;
   const d = (v, end) => { if (!v) return end ? Infinity : 0; const [y, m, dd] = v.split('-').map(Number); return Date.UTC(y, m - 1, dd) + (end ? DAY - 1 : 0); };
