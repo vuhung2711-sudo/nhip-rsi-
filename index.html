@@ -248,6 +248,8 @@ ul.st{margin:0;padding:0;list-style:none}ul.st li{margin:5px 0}
    <label for="tpLook">Tìm đỉnh / đáy trong (nến)</label><input id="tpLook" type="number" value="200">
    <label for="tpPivotK">Độ rộng đỉnh / đáy (nến mỗi bên)</label><input id="tpPivotK" type="number" min="1" value="3">
    <label for="partOn">Chốt lời từng phần (TP1 rồi TP2 cùng khung)</label><span class="ck"><input id="partOn" type="checkbox" checked></span>
+   <label for="i3w2">I3: phần rủi ro ở điểm 2 (%), điểm 3 lấy phần còn lại</label><input id="i3w2" type="number" min="0" max="100" value="70">
+   <label for="i3sell3">I3: lệnh bán chỉ vào ở điểm 3</label><input id="i3sell3" type="checkbox">
    <label for="partPct">Phần chốt ở TP1 (%), sau TP1 dời SL về giá vào</label><input id="partPct" type="number" min="1" max="99" value="50">
    <label for="beOn">Dời SL về hòa vốn</label><span class="ck"><input id="beOn" type="checkbox"></span>
    <label for="beR">Hòa vốn khi đạt (R)</label><input id="beR" type="number" step="0.1" value="1">
@@ -502,11 +504,11 @@ function backtest(F, AN, p) {
   // H4w: theo xu hướng W, H12 + 2D cùng chiều W, vào khi H4 có form. H4wm: thêm M cùng chiều (cách hiểu "từ tuần trở lên" của Claude).
   const plan = [['H1', h1g], ['H4', ['H12', 'D']], ['H12', ['2D', '3D']], ['H4w', ['H12', '2D'], 'H4', ['W']], ['H4wm', ['H12', '2D'], 'H4', ['W', 'M']], ['H4w2', ['H12', '2D'], 'H4', ['W~']],
     // I3: như I2, không mở lệnh khi còn lệnh ngược chiều đang mở; điểm 2 = 70%, điểm 3 = 30% rủi ro mỗi nhịp
-    ['H4w3', ['H12', '2D'], 'H4', ['W~'], { noOpp: true, wt: { 2: 0.7, 3: 0.3 } }]];
+    ['H4w3', ['H12', '2D'], 'H4', ['W~'], { noOpp: true, wt: 'i3' }]];
   const want = p.tfSet ? String(p.tfSet).split(',') : (p.tfOnly && p.tfOnly !== 'both' ? [p.tfOnly] : ['H4', 'H12']);
   if (want.includes('H4x') && F.H1 && AN.H1 && F.H4 && AN.H4) btH4x(F, AN, p, out);
   for (const [tf, grp, srcTf, must, opt0] of plan) {
-    const opt = opt0 || {}; const openTo = { 1: -1, '-1': -1 };
+    const opt = Object.assign({}, opt0 || {}); if (opt.wt === 'i3') { const w2 = Number.isFinite(p.i3w2) ? p.i3w2 / 100 : 0.7; opt.wt = { 2: w2, 3: 1 - w2 }; opt.sell3 = !!p.i3sell3; } const openTo = { 1: -1, '-1': -1 };
     const src = srcTf || tf;
     if (!want.includes(tf) || !F[src] || !AN[src]) continue;
     const bars = F[src].filter(b => b.closed), A = AN[src], n = bars.length;
@@ -537,6 +539,7 @@ function backtest(F, AN, p) {
       const key = e.dir + '|' + e.pt;
       if (busy[key] !== undefined && busy[key] >= e.i + 1) continue;
       if (opt.noOpp && openTo[-e.dir] >= e.i + 1) continue;
+      if (opt.sell3 && e.dir < 0 && e.pt === 2) continue;
       const tr = simulate(bars, A, pv, e, p, (src === 'H1' || src === 'H4') && p.slModeLow === 'vwap' ? F[src].vw : null);
       if (!tr) continue;
       if (opt.wt) { tr.w = opt.wt[e.pt] || 1; tr.r *= tr.w; }
@@ -744,8 +747,8 @@ fillCoins('BTCUSDT');
 // số chữ số thập phân theo độ lớn giá (coin giá nhỏ cần nhiều số hơn)
 let isGold = false;
 const decOf = v => { if (isGold) return 2; const a = Math.abs(v); if (!Number.isFinite(a) || a === 0) return 2; if (a >= 1000) return 1; if (a >= 10) return 2; if (a >= 1) return 4; return Math.min(10, Math.ceil(-Math.log10(a)) + 3); };
-const NUM = ['vwBuf','rsiLen','len9','len45','confirm','gapMin','conv1','conv2','typDefault','off2','off3','pivotK','slLen','slBuf','minRisk','tpMinR','tpFixR','tpLook','tpPivotK','beR','trailLen','fee','riskPct','maxHold','cap','capRisk','partPct'];
-const CK = ['h1Agree','h4Agree','oneAtATime','dedupe','fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol','showVw','showVwB','vwTrail','partOn'];
+const NUM = ['i3w2','vwBuf','rsiLen','len9','len45','confirm','gapMin','conv1','conv2','typDefault','off2','off3','pivotK','slLen','slBuf','minRisk','tpMinR','tpFixR','tpLook','tpPivotK','beR','trailLen','fee','riskPct','maxHold','cap','capRisk','partPct'];
+const CK = ['i3sell3','h1Agree','h4Agree','oneAtATime','dedupe','fallback','pt1','pt2','pt3','needGroup','beOn','trailOn','showMk','onlyValid','showForm','showTing','showVol','showVw','showVwB','vwTrail','partOn'];
 const SEL = ['tfSet','h1Group','slModeLow','vwLine','vwWrong','sideOnly','line9Type','wFilter','tpMode','from','to','mkt','sym'];
 const DEF = {}; for (const i of NUM.concat(SEL)) DEF[i] = $(i).value; for (const i of CK) DEF[i] = $(i).checked;
 let ui = { theme: 'dark', split: true, tfL: 'H4', tfR: 'D', pos: null };
@@ -769,7 +772,7 @@ function params() {
     tfSet: $('tfSet').value, h1Group: $('h1Group').value, h1Agree: $('h1Agree').checked, h4Agree: $('h4Agree').checked, slModeLow: $('slModeLow').value, vwLine: $('vwLine').value, vwWrong: $('vwWrong').value, vwBuf: n('vwBuf') / 100, vwTrail: $('vwTrail').checked,
     sideOnly: $('sideOnly').value, oneAtATime: $('oneAtATime').checked, dedupe: $('dedupe').checked,
     slLen: n('slLen'), slBuf: n('slBuf') / 100, minRisk: n('minRisk') / 100, tpMode: $('tpMode').value, tpMinR: n('tpMinR'), tpFixR: n('tpFixR'), tpLook: n('tpLook'), tpPivotK: n('tpPivotK'),
-    partOn: $('partOn').checked, partPct: n('partPct'), beOn: $('beOn').checked, beR: n('beR'), trailOn: $('trailOn').checked, trailLen: n('trailLen'), fee: n('fee') / 100, riskPct: n('riskPct') / 100, maxHold: n('maxHold'),
+    partOn: $('partOn').checked, partPct: n('partPct'), i3w2: n('i3w2'), i3sell3: $('i3sell3').checked, beOn: $('beOn').checked, beR: n('beR'), trailOn: $('trailOn').checked, trailLen: n('trailLen'), fee: n('fee') / 100, riskPct: n('riskPct') / 100, maxHold: n('maxHold'),
     from: d($('from').value), to: d($('to').value, true) };
 }
 const fx = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
@@ -822,7 +825,7 @@ const PRESET = { A: { ...OLD0, pt1: false, pt2: false, pt3: true, slLen: 15 }, B
   I: { tfSet: 'H4w', pt1: false, pt2: true, pt3: true, slLen: 20, tpMode: 'swing', partOn: true, partPct: 50, beOn: false, trailOn: false, slModeLow: 'vwap', vwLine: 'filter' }, def: {} };
 $('preset').addEventListener('change', () => {
   const v = PRESET[$('preset').value]; if (!v) return;
-  for (const i of ['pt1', 'pt2', 'pt3', 'needGroup', 'wFilter', 'sideOnly', 'oneAtATime', 'dedupe', 'slLen', 'slBuf', 'minRisk', 'tpMode', 'tpMinR', 'tpFixR', 'tpLook', 'tpPivotK', 'beOn', 'beR', 'trailOn', 'trailLen', 'partOn', 'partPct', 'maxHold', 'tfSet', 'h1Group', 'h1Agree', 'h4Agree', 'slModeLow', 'vwLine', 'vwWrong', 'vwBuf', 'vwTrail']) {
+  for (const i of ['pt1', 'pt2', 'pt3', 'needGroup', 'wFilter', 'sideOnly', 'oneAtATime', 'dedupe', 'slLen', 'slBuf', 'minRisk', 'tpMode', 'tpMinR', 'tpFixR', 'tpLook', 'tpPivotK', 'beOn', 'beR', 'trailOn', 'trailLen', 'partOn', 'partPct', 'i3w2', 'i3sell3', 'maxHold', 'tfSet', 'h1Group', 'h1Agree', 'h4Agree', 'slModeLow', 'vwLine', 'vwWrong', 'vwBuf', 'vwTrail']) {
     const e = $(i), x = i in v ? v[i] : DEF[i]; if (e.type === 'checkbox') e.checked = x; else e.value = x; }
   $('slLenBt').value = $('slLen').value; $('preset').value = ''; saveSet(); recompute(); $('btInfo').textContent = 'Đã điền phương án, bấm Chạy backtest.';
 });
@@ -1264,6 +1267,18 @@ $('bRun').onclick = async () => {
     $('btSplit').innerHTML = 'Kiểm tra chia đôi theo nến tín hiệu. Phương án tốt phải dương ở cả hai phần.' + (tfs.length > 1 ? '<br><b>' + tfs.map(tfName).join(' + ') + ' gộp:</b> ' + sp(trades) : '') + tfs.map(tf => '<br><b>' + tfName(tf) + ':</b> ' + sp(trades.filter(t => t.tf === tf))).join('')
       + '<br><b>Lời lỗ theo năm đóng lệnh</b> (% vốn tính kép, rủi ro ' + fx(p.riskPct * 100, 1) + '% mỗi lệnh): ' + yr(trades)
       + (p.slModeLow === 'vwap' && p.vwLine !== 'filter' && (tfs.includes('H1') || tfs.includes('H4')) ? '<br>SL của lệnh H1 và H4 đặt theo VWAP tuần' + (p.vwLine === 'band' ? ' (dải ±2σ)' : '') + ', đệm ' + fx(p.vwBuf * 100, 1) + '%, ' + (p.vwWrong === 'skip' ? 'bỏ lệnh khi giá ở sai phía VWAP' : 'giá ở sai phía VWAP thì SL theo cụm') + '.' : '');
+    if (tfs.includes('H4w3')) {
+      const cut = Date.UTC(2024, 0, 1), ex = { G: { partOn: true, partPct: 50, tpMode: 'swing', beOn: false, trailOn: false }, F: { partOn: false, tpMode: 'fixed', tpFixR: 3, beOn: true, beR: 1, trailOn: true, trailLen: 5 } };
+      const seg = x => { let e = 0, pk = 0, dd = 0; for (const t of x) { e += t.r; pk = Math.max(pk, e); dd = Math.max(dd, pk - e); } return { n: x.length, sum: e, dd, sc: e / Math.max(dd, 1) }; };
+      const rowsG = [];
+      for (const w2 of [70, 50, 30]) for (const s3 of [false, true]) for (const xk of ['G', 'F']) {
+        const q = Object.assign({}, p, ex[xk], { tfSet: 'H4w3', i3w2: w2, i3sell3: s3 }), tr = backtest(F, AN, q).filter(t => t.tf === 'H4w3');
+        const a = seg(tr.filter(t => t.sig < cut)), b = seg(tr.filter(t => t.sig >= cut));
+        rowsG.push({ k: w2 + '/' + (100 - w2) + (s3 ? ' · bán chỉ điểm 3' : '') + ' · chốt kiểu ' + xk, a, b });
+      }
+      const f1 = v => (v >= 0 ? '+' : '') + fx(v, 1);
+      $('btSplit').innerHTML += '<br><b>Thử biến thể I3 (giữ thuận W, 2% mỗi nhịp), chia 2020–2023 để chỉnh, 2024–nay để kiểm, R tính theo 2%:</b>' + rowsG.map(o => '<br>' + o.k + ': chỉnh ' + o.a.n + ' lệnh, ' + f1(o.a.sum) + 'R, sụt ' + fx(o.a.dd, 1) + 'R | kiểm ' + o.b.n + ' lệnh, ' + f1(o.b.sum) + 'R, sụt ' + fx(o.b.dd, 1) + 'R').join('');
+    }
     $('btInfo').textContent = trades.length + ' lệnh đã đóng · ' + fmtD(Math.max(p.from, h4[0].t)) + ' tới ' + (Number.isFinite(p.to) ? fmtD(p.to) : 'nay') + (demo ? ' · DỮ LIỆU GIẢ LẬP' : '');
     pick($('btTable').tBodies[0].rows[0]);
   }, 20);
