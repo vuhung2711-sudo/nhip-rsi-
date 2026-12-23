@@ -1269,7 +1269,7 @@ $('bRun').onclick = async () => {
       + '<br><b>Lời lỗ theo năm đóng lệnh</b> (% vốn tính kép, rủi ro ' + fx(p.riskPct * 100, 1) + '% mỗi lệnh): ' + yr(trades)
       + (p.slModeLow === 'vwap' && p.vwLine !== 'filter' && (tfs.includes('H1') || tfs.includes('H4')) ? '<br>SL của lệnh H1 và H4 đặt theo VWAP tuần' + (p.vwLine === 'band' ? ' (dải ±2σ)' : '') + ', đệm ' + fx(p.vwBuf * 100, 1) + '%, ' + (p.vwWrong === 'skip' ? 'bỏ lệnh khi giá ở sai phía VWAP' : 'giá ở sai phía VWAP thì SL theo cụm') + '.' : '');
     if (tfs.includes('H4w3')) {
-      const cut = Date.UTC(2024, 0, 1), ex = { G: { partOn: true, partPct: 50, tpMode: 'swing', beOn: false, trailOn: false }, F: { partOn: false, tpMode: 'fixed', tpFixR: 3, beOn: true, beR: 1, trailOn: true, trailLen: 5 } };
+      const cut = Date.UTC(2024, 0, 1), ex = { G: { partOn: true, partPct: 50, tpMode: 'swing', tpFixR: 2, beOn: false, trailOn: false }, F: { partOn: false, tpMode: 'fixed', tpFixR: 3, beOn: true, beR: 1, trailOn: true, trailLen: 5 } };
       const seg = x => { let e = 0, pk = 0, dd = 0; for (const t of x) { e += t.r; pk = Math.max(pk, e); dd = Math.max(dd, pk - e); } return { n: x.length, sum: e, dd, sc: e / Math.max(dd, 1) }; };
       const rowsG = [];
       for (const w2 of [70, 50, 30]) for (const s3 of [false, true]) for (const xk of ['G', 'F']) {
